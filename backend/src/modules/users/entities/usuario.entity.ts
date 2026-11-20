@@ -2,7 +2,6 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  CreateDateColumn,
   UpdateDateColumn,
   ManyToMany,
   JoinTable,
@@ -28,6 +27,9 @@ export class Usuario {
   @Column({ length: 100, unique: true })
   correo: string;
 
+  @Column({ length: 20, unique: true, nullable: true })
+  ci: string;
+
   @Column({ name: 'password_hash', length: 255 })
   passwordHash: string;
 
@@ -37,8 +39,8 @@ export class Usuario {
   @Column({ default: true })
   estado: boolean;
 
-  @CreateDateColumn({ name: 'fecha_registro' })
-  fechaRegistro: Date;
+  @Column({ name: 'fecha_creacion', type: 'date', default: () => 'CURRENT_DATE' })
+  fechaCreacion: string;
 
   @UpdateDateColumn({ name: 'fecha_actualizacion' })
   fechaActualizacion: Date;

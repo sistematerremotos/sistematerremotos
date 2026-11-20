@@ -31,7 +31,7 @@ export class AdminService {
       .createQueryBuilder('u')
       .leftJoinAndSelect('u.roles', 'r')
       .leftJoinAndSelect('u.perfilSismologo', 'ps')
-      .orderBy('u.fechaRegistro', 'DESC');
+      .orderBy('u.fechaCreacion', 'DESC');
 
     if (search) {
       qb.andWhere(
@@ -53,7 +53,8 @@ export class AdminService {
       correo: u.correo,
       telefono: u.telefono,
       estado: u.estado,
-      fechaRegistro: u.fechaRegistro,
+      ci: u.ci,
+      fechaCreacion: u.fechaCreacion,
       roles: u.roles.map((r) => r.nombre),
       perfilSismologo: u.perfilSismologo
         ? {

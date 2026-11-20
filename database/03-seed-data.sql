@@ -106,15 +106,17 @@ INSERT INTO fuentes_sismicas (nombre, tipo, institucion, url, es_oficial) VALUES
 -- ============================================================
 -- USUARIOS PRECONFIGURADOS DE PRUEBA (SPRINT 5)
 -- ============================================================
--- 1. Administrador: admin@sismopaz.bo       / Admin2026!
--- 2. Sismólogo:     sismologo@sismopaz.bo   / Sismologo2026! (Acreditado en OSC)
--- 3. Ciudadano:     ciudadano@sismopaz.bo   / Ciudadano2026! (Suscrito a Macrodistritos)
+-- 1. Administrador: admin@sismopaz.bo       / Admin2026!       / CI 1000001
+-- 2. Sismólogo:     sismologo@sismopaz.bo   / Sismologo2026!   / CI 1000002 (Acreditado en OSC)
+-- 3. Ciudadano:     ciudadano@sismopaz.bo   / Ciudadano2026!   / CI 1000003 (Suscrito a Macrodistritos)
 
-INSERT INTO usuarios (nombre, apellidos, correo, password_hash, telefono, estado) VALUES
-('Administrador', 'SismoPaz', 'admin@sismopaz.bo', '$2b$12$Usa5JONU2YAOFD.uAhWwNu8MkPVezVlN7u4C1xrPNyj9dP8FfiM3C', '22113344', true),
-('Dr. Roberto', 'Guzmán Quispe', 'sismologo@sismopaz.bo', '$2b$12$auDoJPKCDbNMYpT2HPgx7OB5SxNuizrGROej1Fvw7/4Fijnq7EdPu', '71556677', true),
-('María René', 'Flores Choque', 'ciudadano@sismopaz.bo', '$2b$12$k4w34sXexE7Le5Wm.c0qWOw9FLhb.1wR6gVEyqRB3rs8LLkmwxOli', '72009988', true)
-ON CONFLICT (correo) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+INSERT INTO usuarios (nombre, apellidos, correo, ci, password_hash, telefono, estado, fecha_creacion) VALUES
+('Administrador', 'SismoPaz', 'admin@sismopaz.bo', '1000001', '$2b$12$Usa5JONU2YAOFD.uAhWwNu8MkPVezVlN7u4C1xrPNyj9dP8FfiM3C', '22113344', true, CURRENT_DATE),
+('Dr. Roberto', 'Guzmán Quispe', 'sismologo@sismopaz.bo', '1000002', '$2b$12$auDoJPKCDbNMYpT2HPgx7OB5SxNuizrGROej1Fvw7/4Fijnq7EdPu', '71556677', true, CURRENT_DATE),
+('María René', 'Flores Choque', 'ciudadano@sismopaz.bo', '1000003', '$2b$12$k4w34sXexE7Le5Wm.c0qWOw9FLhb.1wR6gVEyqRB3rs8LLkmwxOli', '72009988', true, CURRENT_DATE)
+ON CONFLICT (correo) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    ci = EXCLUDED.ci;
 
 -- Asignar roles (Sprint 5)
 INSERT INTO usuarios_roles (id_usuario, id_rol)

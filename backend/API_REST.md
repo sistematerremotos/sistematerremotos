@@ -292,7 +292,8 @@ Listado general de usuarios registrados con soporte de búsqueda textual.
     "correo": "sismologo@sismopaz.bo",
     "telefono": "71556677",
     "estado": true,
-    "fechaRegistro": "2026-11-18T00:00:00.000Z",
+    "ci": "1000002",
+    "fechaCreacion": "2026-11-18",
     "roles": ["Sismólogo"],
     "perfilSismologo": {
       "numeroAcreditacion": "SIS-LP-2026-001",

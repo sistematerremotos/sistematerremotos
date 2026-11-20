@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -41,7 +42,8 @@ export class UsersService {
       correo: usuario.correo,
       telefono: usuario.telefono,
       estado: usuario.estado,
-      fechaRegistro: usuario.fechaRegistro,
+      ci: usuario.ci,
+      fechaCreacion: usuario.fechaCreacion,
       fechaActualizacion: usuario.fechaActualizacion,
       roles: usuario.roles.map((r) => r.nombre),
       perfilSismologo: usuario.perfilSismologo
@@ -119,6 +121,26 @@ export class UsersService {
       throw new NotFoundException('Usuario no encontrado');
     }
 
+    if (updateDto.correo !== undefined) {
+      const correo = updateDto.correo.trim().toLowerCase();
+      const existente = await this.usuarioRepository.findOne({ where: { correo } });
+      if (existente && existente.idUsuario !== idUsuario) {
+        throw new ConflictException('El correo electrónico ya está registrado');
+      }
+      usuario.correo = correo;
+    }
+
+    if (updateDto.ci !== undefined) {
+      const ci = updateDto.ci.trim() || null;
+      if (ci) {
+        const existente = await this.usuarioRepository.findOne({ where: { ci } });
+        if (existente && existente.idUsuario !== idUsuario) {
+          throw new ConflictException('La CI ya está registrada');
+        }
+      }
+      usuario.ci = ci;
+    }
+
     if (updateDto.nombre !== undefined) usuario.nombre = updateDto.nombre;
     if (updateDto.apellidos !== undefined) usuario.apellidos = updateDto.apellidos;
     if (updateDto.telefono !== undefined) usuario.telefono = updateDto.telefono;
@@ -133,6 +155,7 @@ export class UsersService {
         nombre: saved.nombre,
         apellidos: saved.apellidos,
         correo: saved.correo,
+        ci: saved.ci,
         telefono: saved.telefono,
       },
     };

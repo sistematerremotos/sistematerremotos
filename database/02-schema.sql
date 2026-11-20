@@ -85,14 +85,15 @@ CREATE TABLE IF NOT EXISTS entidades_emergencia (
 
 -- B1: Usuarios (Sprint 5 - Core)
 CREATE TABLE IF NOT EXISTS usuarios (
-    id_usuario       SERIAL PRIMARY KEY,
-    nombre           VARCHAR(100) NOT NULL,
-    apellidos        VARCHAR(100) NOT NULL,
-    correo           VARCHAR(100) NOT NULL UNIQUE,
-    password_hash    VARCHAR(255) NOT NULL,
-    telefono         VARCHAR(20),
-    estado           BOOLEAN NOT NULL DEFAULT TRUE,
-    fecha_registro   TIMESTAMP NOT NULL DEFAULT NOW(),
+    id_usuario          SERIAL PRIMARY KEY,
+    nombre              VARCHAR(100) NOT NULL,
+    apellidos           VARCHAR(100) NOT NULL,
+    correo              VARCHAR(100) NOT NULL UNIQUE,
+    ci                  VARCHAR(20) UNIQUE,
+    password_hash       VARCHAR(255) NOT NULL,
+    telefono            VARCHAR(20),
+    estado              BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_creacion      DATE NOT NULL DEFAULT CURRENT_DATE,
     fecha_actualizacion TIMESTAMP NOT NULL DEFAULT NOW()
 );
 

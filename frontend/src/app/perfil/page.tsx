@@ -7,7 +7,7 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
-import { apiFetch, getStoredToken } from '../../lib/api';
+import { apiFetch, getStoredToken, getStoredUser, setStoredUser } from '../../lib/api';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -20,6 +20,8 @@ export default function ProfilePage() {
   // Form states
   const [nombre, setNombre] = useState('');
   const [apellidos, setApellidos] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [ci, setCi] = useState('');
   const [telefono, setTelefono] = useState('');
 
   // Password state
@@ -48,6 +50,8 @@ export default function ProfilePage() {
       setProfile(pData);
       setNombre(pData.nombre);
       setApellidos(pData.apellidos);
+      setCorreo(pData.correo);
+      setCi(pData.ci || '');
       setTelefono(pData.telefono || '');
       setMacrodistritos(mData);
     } catch (err: any) {
@@ -67,9 +71,10 @@ export default function ProfilePage() {
     try {
       await apiFetch('/users/profile', {
         method: 'PATCH',
-        body: JSON.stringify({ nombre, apellidos, telefono }),
+        body: JSON.stringify({ nombre, apellidos, correo, ci: ci || null, telefono }),
       });
       setMsg({ text: 'Perfil actualizado exitosamente', type: 'success' });
+      setStoredUser({ ...getStoredUser(), nombre, apellidos, correo, telefono });
       loadData();
     } catch (err: any) {
       setMsg({ text: err.message, type: 'error' });
@@ -191,6 +196,15 @@ export default function ProfilePage() {
                 {profile?.nombre} {profile?.apellidos}
               </h2>
               <p className="text-sm text-zinc-500">{profile?.correo}</p>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-500">
+                <span>
+                  <strong className="text-zinc-700">CI:</strong> {profile?.ci || 'No registrada'}
+                </span>
+                <span>
+                  <strong className="text-zinc-700">Fecha de creación:</strong>{' '}
+                  {profile?.fechaCreacion || '—'}
+                </span>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
               <Badge
@@ -311,6 +325,18 @@ export default function ProfilePage() {
                 value={apellidos}
                 onChange={(e) => setApellidos(e.target.value)}
                 required
+              />
+              <Input
+                label="Correo Electrónico"
+                type="email"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                required
+              />
+              <Input
+                label="CI"
+                value={ci}
+                onChange={(e) => setCi(e.target.value)}
               />
               <Input
                 label="Teléfono"
