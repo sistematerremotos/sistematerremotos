@@ -65,6 +65,8 @@ switch ($opcion) {
 
         Write-Host "[EJECUTANDO] Recargando datos semilla (03-seed-data.sql)..." -ForegroundColor Yellow
         & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\03-seed-data.sql" 2>&1 | Out-Null
+        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-migration-mapa-sismos.sql" 2>&1 | Out-Null
+        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-seed-mapa-demo.sql" 2>&1 | Out-Null
         Write-Host "[OK] Semilla recargada exitosamente." -ForegroundColor Green
     }
     "3" {
@@ -94,6 +96,8 @@ switch ($opcion) {
 
         Write-Host "[EJECUTANDO] Insertando datos semilla (03-seed-data.sql)..." -ForegroundColor Yellow
         & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\03-seed-data.sql" 2>&1 | Out-Null
+        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-migration-mapa-sismos.sql" 2>&1 | Out-Null
+        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-seed-mapa-demo.sql" 2>&1 | Out-Null
 
         Write-Host "[OK] Base de datos recreada completamente desde cero." -ForegroundColor Green
     }

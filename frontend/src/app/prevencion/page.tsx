@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
 export default function PrevencionPage() {
@@ -13,10 +12,7 @@ export default function PrevencionPage() {
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="info">Sprint 3 · Grupo 3</Badge>
-            <span className="text-xs text-zinc-500">Módulo en Desarrollo</span>
-          </div>
+          <p className="text-xs text-zinc-500 mb-1">Módulo en desarrollo</p>
           <h1 className="text-2xl font-bold text-zinc-900">
             Guías de Prevención y Difusión
           </h1>
@@ -31,7 +27,7 @@ export default function PrevencionPage() {
         </Link>
       </div>
 
-      {/* TABS DE LAS 3 FASES (RF3.01 / HU10) */}
+      {/* Navegación por fases de prevención */}
       <div className="flex border-b border-zinc-200">
         <button
           onClick={() => setFaseActiva('antes')}
@@ -93,11 +89,6 @@ export default function PrevencionPage() {
         )}
       </Card>
 
-      <Card title="Alcance del Módulo (Sprint 3 - Grupo 3)">
-        <p className="text-xs text-zinc-500">
-          Responsabilidad asignada al <strong>Grupo 3</strong>: RF3.01 (Guías estructuradas), RF3.02 (Consulta de historial sísmico regional) y RF3.03 (CMS administrativo para edición de guías y directorio).
-        </p>
-      </Card>
     </div>
   );
 }

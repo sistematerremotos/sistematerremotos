@@ -1,168 +1,77 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
+import dynamic from 'next/dynamic';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import type { PublicSismo } from '../../components/mapa/SeismicMap';
 import { apiFetch } from '../../lib/api';
 
+const SeismicMap = dynamic(() => import('../../components/mapa/SeismicMap'), { ssr: false, loading: () => <div className="h-[520px] animate-pulse bg-zinc-100" /> });
+type Catalogo = { eventos: PublicSismo[]; mapaEventos: PublicSismo[]; paginacion: { pagina: number; limite: number; total: number; totalPaginas: number }; mapaTruncado: boolean };
+type Territorios = { municipios: Array<{ idMunicipio: number; nombre: string }>; macrodistritos: Array<{ idMacrodistrito: number; idMunicipio: number; nombre: string }> };
+const vacio: Catalogo = { eventos: [], mapaEventos: [], paginacion: { pagina: 1, limite: 10, total: 0, totalPaginas: 1 }, mapaTruncado: false };
+const fechaBot = (fecha: string) => new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/La_Paz' }).format(new Date(fecha));
+
 export default function MapaPage() {
-  const [macrodistritos, setMacrodistritos] = useState<any[]>([]);
+  const [catalogo, setCatalogo] = useState<Catalogo>(vacio);
+  const [territorios, setTerritorios] = useState<Territorios>({ municipios: [], macrodistritos: [] });
+  const [seleccion, setSeleccion] = useState<PublicSismo | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+  const [filtros, setFiltros] = useState({ ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
+
+  async function cargar(pagina = 1, limpiar = false) {
+    setCargando(true); setError('');
+    const valores = limpiar ? { ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' } : filtros;
+    if (limpiar) setFiltros(valores);
+    const params = new URLSearchParams({ pagina: String(pagina), limite: '10' });
+    Object.entries(valores).forEach(([k, v]) => v && params.set(k, v));
+    try { setCatalogo(await apiFetch(`/public/sismos?${params}`)); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No fue posible cargar el catálogo'); }
+    finally { setCargando(false); }
+  }
 
   useEffect(() => {
-    apiFetch('/macrodistritos')
-      .then((data) => setMacrodistritos(data))
-      .catch(() => {});
+    cargar();
+    apiFetch<Territorios>('/public/sismos/territorios').then(setTerritorios).catch(() => setTerritorios({ municipios: [], macrodistritos: [] }));
+    // La carga inicial debe ejecutarse una sola vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <div className="space-y-6">
-      {/* BANNER DE ALERTA SEVERA (Restringido - diseño oficial) */}
-      <div className="bg-rose-600 text-white p-5 rounded-lg shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">⚠️</span>
-            <strong className="text-lg">ALERTA SÍSMICA SEVERA</strong>
+  const recientes = useMemo(() => catalogo.mapaEventos.filter((e) => Date.now() - new Date(e.occurredAt).getTime() <= 30 * 86400000).length, [catalogo]);
+  const enviar = (e: FormEvent) => { e.preventDefault(); cargar(1); };
+  const campo = (clave: keyof typeof filtros, valor: string) => setFiltros({ ...filtros, [clave]: valor });
+
+  return <div className="space-y-6">
+    <header><h1 className="text-2xl font-bold text-zinc-900">Mapa y catálogo de sismos</h1><p className="text-sm text-zinc-500">Eventos verificados y publicados · WGS 84 (EPSG:4326) · Hora local BOT (UTC−4)</p></header>
+    <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
+      <aside className="space-y-5">
+        <form onSubmit={enviar} className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+          <h2 className="font-bold">Filtros de búsqueda</h2>
+          <label className="block text-sm font-semibold">Municipio<select value={filtros.idMunicipio} onChange={(e) => setFiltros({ ...filtros, idMunicipio: e.target.value, idMacrodistrito: '' })} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Todos</option>{territorios.municipios.map((x) => <option key={x.idMunicipio} value={x.idMunicipio}>{x.nombre}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Macrodistrito<select value={filtros.idMacrodistrito} onChange={(e) => campo('idMacrodistrito', e.target.value)} disabled={!filtros.idMunicipio} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal disabled:bg-zinc-100"><option value="">Todos</option>{territorios.macrodistritos.filter((x) => String(x.idMunicipio) === filtros.idMunicipio).map((x) => <option key={x.idMacrodistrito} value={x.idMacrodistrito}>{x.nombre}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Referencia textual<input value={filtros.ubicacion} onChange={(e) => campo('ubicacion', e.target.value)} placeholder="Ej. noreste de La Paz" className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal" /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-sm font-semibold">Desde<input type="date" value={filtros.fechaDesde} onChange={(e) => campo('fechaDesde', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Hasta<input type="date" value={filtros.fechaHasta.slice(0, 10)} onChange={(e) => campo('fechaHasta', e.target.value ? `${e.target.value}T23:59:59.999Z` : '')} className="mt-1 w-full rounded-lg border border-zinc-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Mag. mín.<input type="number" step="0.1" min="-2" max="10" value={filtros.magnitudMin} onChange={(e) => campo('magnitudMin', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Mag. máx.<input type="number" step="0.1" min="-2" max="10" value={filtros.magnitudMax} onChange={(e) => campo('magnitudMax', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 p-2 font-normal" /></label>
           </div>
-          <p className="text-sm text-white/95">
-            Sismo superficial registrado. Evacúe hacia puntos seguros. Macrodistritos prioritarios: Sur, Cotahuma.
-          </p>
-        </div>
-        <Link href="/alertas">
-          <button className="min-h-[44px] px-5 py-2.5 bg-white text-rose-600 font-bold rounded-lg text-sm hover:bg-zinc-100 transition-colors whitespace-nowrap">
-            Ver Puntos de Evacuación
-          </button>
-        </Link>
-      </div>
-
-      {/* TITULO Y DESCRIPCION */}
-      <div>
-        <h1 className="text-2xl font-bold text-zinc-900">Monitoreo Cartográfico de Sismos</h1>
-        <p className="text-zinc-500 text-sm">
-          Información sísmica georreferenciada de la ciudad de La Paz (Datum WGS 84 / EPSG:4326).
-        </p>
-      </div>
-
-      {/* GRID PRINCIPAL: FILTROS + CATÁLOGO + MAPA */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* COLUMNA IZQUIERDA: FILTROS Y CATÁLOGO RECIENTE */}
-        <div className="space-y-6 lg:col-span-1">
-          {/* Tarjeta de Filtros */}
-          <Card title="Filtros de Búsqueda">
-            <div className="mb-4">
-              <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
-                Ubicación (Macrodistrito)
-              </label>
-              <select className="w-full min-h-[44px] px-4 py-2 bg-white border border-zinc-200 rounded-lg text-zinc-800 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition-all">
-                <option value="">Toda La Paz</option>
-                {macrodistritos.map((m) => (
-                  <option key={m.idMacrodistrito} value={m.idMacrodistrito}>
-                    {m.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="accent" className="flex-1">
-                Filtrar
-              </Button>
-              <Button variant="outline" className="flex-1">
-                Limpiar
-              </Button>
-            </div>
-          </Card>
-
-          {/* Tarjeta de Catálogo Reciente */}
-          <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-zinc-200 bg-zinc-50">
-              <h2 className="font-bold text-zinc-900 text-sm">Catálogo Reciente</h2>
-            </div>
-            <div className="divide-y divide-zinc-200">
-              <div className="p-4 hover:bg-zinc-50 cursor-pointer border-l-4 border-orange-500">
-                <div className="flex justify-between items-start mb-1">
-                  <strong className="text-zinc-900 text-sm">Macrodistrito Sur</strong>
-                  <Badge variant="warning">4.2 Mw</Badge>
-                </div>
-                <p className="text-xs text-zinc-500">
-                  18 Nov 2026 - 03:15 BOT · Profundidad: 45.0 km
-                </p>
-              </div>
-              <div className="p-4 hover:bg-zinc-50 cursor-pointer border-l-4 border-emerald-500">
-                <div className="flex justify-between items-start mb-1">
-                  <strong className="text-zinc-900 text-sm">Cotahuma</strong>
-                  <Badge variant="success">3.1 Mw</Badge>
-                </div>
-                <p className="text-xs text-zinc-500">
-                  17 Nov 2026 - 22:40 BOT · Profundidad: 18.0 km
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* COLUMNA DERECHA: VISOR DE MAPA */}
-        <div className="lg:col-span-2">
-          <Card className="p-0 overflow-hidden min-h-[450px] flex flex-col">
-            <div className="p-4 border-b border-zinc-200 flex justify-between items-center bg-zinc-50">
-              <h2 className="font-bold text-zinc-900 text-sm">Mapa Cartográfico Interactivo</h2>
-              <span className="text-xs font-semibold px-2 py-1 bg-zinc-200 text-zinc-700 rounded">
-                WGS 84 (EPSG:4326)
-              </span>
-            </div>
-            <div className="flex-1 bg-zinc-100 flex items-center justify-center p-8 text-center min-h-[380px]">
-              <div className="max-w-md">
-                <p className="font-semibold text-zinc-800 text-base mb-1">
-                  [ Contenedor Cartográfico Leaflet / PostGIS ]
-                </p>
-                <p className="text-xs text-zinc-500 mb-4">
-                  Área asignada al Sprint 1 (Grupo 4) y Sprint 7 (Grupo 19).
-                </p>
-                <div className="inline-flex items-center gap-2 text-xs text-zinc-600 bg-white px-3 py-1.5 rounded border border-zinc-200">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
-                  API REST conectada con PostgreSQL 18
-                </div>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* CATÁLOGO DE COMPONENTES UI KIT DE REFERENCIA */}
-      <div className="pt-6 border-t-2 border-dashed border-zinc-200">
-        <h2 className="text-xl font-bold text-zinc-900 mb-1">Catálogo de Componentes Base (UI Kit)</h2>
-        <p className="text-zinc-500 text-sm mb-6">
-          Referencia visual para todos los módulos y grupos de desarrollo (Sprints 1 al 7).
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card title="Sistema de Botones" subtitle="Altura 44px (RNF02) y estados">
-            <div className="flex flex-col gap-3">
-              <Button variant="primary">Primario (Navegación / Login)</Button>
-              <Button variant="accent">Acento (Guardar / Filtrar)</Button>
-              <Button variant="outline">Secundario (Cancelar)</Button>
-              <Button variant="severe">Destructivo (Restringido)</Button>
-              <Button disabled>Deshabilitado</Button>
-            </div>
-          </Card>
-
-          <Card title="Formularios e Inputs" subtitle="Manejo de Focus Ring naranja">
-            <Input label="Magnitud Calculada (Mw)" placeholder="Ej. 4.8" defaultValue="4.8" />
-            <Input label="Profundidad Focal (km)" placeholder="Ej. 35.0" />
-            <Input label="Campo con Error (Simulado)" error="Este campo es obligatorio" />
-          </Card>
-
-          <Card title="Etiquetas Semánticas" subtitle="Badges de estado del catálogo">
-            <div className="flex flex-col gap-3 items-start">
-              <Badge variant="success">Sismo Registrado / Validado</Badge>
-              <Badge variant="warning">Reporte Pendiente</Badge>
-              <Badge variant="info">Revisado (Sismólogo)</Badge>
-              <Badge variant="severe">Alerta Severa</Badge>
-            </div>
-          </Card>
-        </div>
-      </div>
+          <div className="flex gap-2"><button className="min-h-11 flex-1 rounded-lg bg-orange-600 px-3 font-semibold text-white">Filtrar</button><button type="button" onClick={() => cargar(1, true)} className="min-h-11 flex-1 rounded-lg border border-zinc-300 px-3 font-semibold">Limpiar</button></div>
+        </form>
+        <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm"><p className="text-3xl font-bold text-orange-600">{catalogo.paginacion.total}</p><p className="text-sm text-zinc-600">eventos publicados</p><p className="mt-2 text-sm"><strong>{recientes}</strong> en los últimos 30 días</p></div>
+        <div className="rounded-lg bg-blue-50 p-4 text-xs text-blue-900">La distancia al perímetro usa un área urbana circular referencial de 10 km desde Plaza Murillo. Es una aproximación académica, no un límite oficial.</div>
+      </aside>
+      <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+        {error && <div className="bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
+        <div className="relative">{cargando && <div className="absolute right-3 top-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow">Actualizando…</div>}<SeismicMap eventos={catalogo.mapaEventos} onSelect={setSeleccion} /></div>
+        <div className="flex flex-wrap gap-4 border-t p-3 text-xs"><span className="text-emerald-600">● &lt; 3</span><span className="text-yellow-600">● 3–3.9</span><span className="text-orange-600">● 4–4.9</span><span className="text-rose-600">● ≥ 5</span></div>
+      </section>
     </div>
-  );
+    <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+      <div className="border-b p-4"><h2 className="font-bold">Catálogo cronológico</h2><p className="text-xs text-zinc-500">Selecciona un evento para consultar su ficha técnica.</p></div>
+      <div className="divide-y">{catalogo.eventos.map((e) => <button key={e.id} onClick={() => setSeleccion(e)} className="grid w-full gap-2 p-4 text-left hover:bg-zinc-50 sm:grid-cols-[110px_1fr_200px] sm:items-center"><strong className="text-lg text-orange-700">M {e.magnitude.toFixed(1)} {e.magnitudeType}</strong><span><b>{e.location}</b><small className="block text-zinc-500">Profundidad {e.depthKm.toFixed(1)} km · {e.source}</small></span><time className="text-sm text-zinc-600">{fechaBot(e.occurredAt)}</time></button>)}{!cargando && !catalogo.eventos.length && <p className="p-8 text-center text-zinc-500">No hay eventos publicados con estos filtros.</p>}</div>
+      <div className="flex items-center justify-between border-t p-4 text-sm"><button disabled={catalogo.paginacion.pagina <= 1} onClick={() => cargar(catalogo.paginacion.pagina - 1)} className="rounded border px-3 py-2 disabled:opacity-40">Anterior</button><span>Página {catalogo.paginacion.pagina} de {catalogo.paginacion.totalPaginas}</span><button disabled={catalogo.paginacion.pagina >= catalogo.paginacion.totalPaginas} onClick={() => cargar(catalogo.paginacion.pagina + 1)} className="rounded border px-3 py-2 disabled:opacity-40">Siguiente</button></div>
+    </section>
+    {seleccion && <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4" onClick={() => setSeleccion(null)}><article role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"><div className="flex justify-between"><h2 className="text-xl font-bold">Ficha técnica #{seleccion.id}</h2><button onClick={() => setSeleccion(null)} aria-label="Cerrar" className="text-2xl">×</button></div><dl className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-zinc-500">Magnitud</dt><dd className="font-bold">{seleccion.magnitude} {seleccion.magnitudeType}</dd></div><div><dt className="text-zinc-500">Profundidad</dt><dd>{seleccion.depthKm} km</dd></div><div className="col-span-2"><dt className="text-zinc-500">Fecha y hora BOT</dt><dd>{fechaBot(seleccion.occurredAt)}</dd></div><div className="col-span-2"><dt className="text-zinc-500">Ubicación</dt><dd>{seleccion.location}</dd><dd className="text-xs text-zinc-500">{seleccion.municipality?.name || 'Sin municipio'}{seleccion.macroDistrict ? ` · ${seleccion.macroDistrict.name}` : ''}</dd></div><div><dt className="text-zinc-500">Coordenadas</dt><dd>{seleccion.latitude}, {seleccion.longitude}</dd></div><div><dt className="text-zinc-500">Distancia a Plaza Murillo</dt><dd>{seleccion.epicentralDistanceKm} km</dd></div><div className="col-span-2"><dt className="text-zinc-500">Distancia al perímetro urbano referencial</dt><dd>{seleccion.urbanAreaDistanceKm === null ? 'No calculada' : `${seleccion.urbanAreaDistanceKm} km`}</dd><dd className="text-xs text-zinc-500">{seleccion.urbanAreaSource}</dd></div><div className="col-span-2"><dt className="text-zinc-500">Fuente</dt><dd>{seleccion.source}{seleccion.externalId ? ` · ${seleccion.externalId}` : ''}</dd></div></dl></article></div>}
+  </div>;
 }

@@ -14,7 +14,6 @@ export default function AuditoriaPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant="warning">Sprint 4 · Grupo 18 (Parte A)</Badge>
               <span className="text-xs text-zinc-500">Módulo en Desarrollo</span>
             </div>
             <h1 className="text-2xl font-bold text-zinc-900">
@@ -31,7 +30,7 @@ export default function AuditoriaPage() {
           </Link>
         </div>
 
-        <Card title="Bandeja de Reportes Recibidos (RF4.02 / HU14)">
+        <Card title="Bandeja de reportes recibidos">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
               <thead>

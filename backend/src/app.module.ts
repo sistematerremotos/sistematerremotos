@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { SismosModule, SISMOS_ENTITIES } from './modules/sismos/sismos.module';
 
 import { Usuario } from './modules/users/entities/usuario.entity';
 import { Rol } from './modules/users/entities/rol.entity';
@@ -32,6 +33,7 @@ dotenv.config();
         SesionUsuario,
         Macrodistrito,
         SuscripcionAlerta,
+        ...SISMOS_ENTITIES,
       ],
       synchronize: false, // Usamos las migraciones/scripts SQL existentes
       logging: false,
@@ -40,6 +42,7 @@ dotenv.config();
     UsersModule,
     SubscriptionsModule,
     AdminModule,
+    SismosModule,
   ],
   controllers: [AppController],
 })

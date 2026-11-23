@@ -11,10 +11,10 @@ Para facilitar la operación y evitar comandos manuales, se han creado los sigui
 | Script (.bat) | Ubicación | Función |
 |---|---|---|
 | **`iniciar-todo.bat`** | Raíz `sismopaz/` | **Consola Unificada (Todo en Uno):** Corre todo en **una sola ventana**. Fase 1: Verifica/Crea BD en PostgreSQL. Fase 2: Levanta Backend (:3001). Fase 3: Levanta Frontend (:3000) y abre el navegador automáticamente. Al presionar 'Q' o cerrar la ventana, detiene todos los procesos y libera los puertos. |
-| **`validar-requisitos.bat`** | Raíz `sismopaz/` | **Diagnóstico completo:** Revisa versiones de Node.js, npm, servicio de PostgreSQL, conexión, las 31 tablas de `sismopaz_db`, compilación del backend, dependencias del frontend, estado de los puertos 3000 y 3001, y genera un reporte en pantalla y en `reporte-validacion.txt`. |
+| **`validar-requisitos.bat`** | Raíz `sismopaz/` | **Diagnóstico completo:** Revisa versiones de Node.js, npm, servicio de PostgreSQL, conexión, las 32 tablas de `sismopaz_db`, compilación del backend, dependencias del frontend, estado de los puertos 3000 y 3001, y genera un reporte en pantalla y en `reporte-validacion.txt`. |
 | **`detener-todo.bat`** | Raíz `sismopaz/` | **Liberador de puertos:** Localiza y finaliza inmediatamente cualquier proceso escuchando en los puertos 3000 y 3001. |
-| **`iniciar-db.bat`** | `database/` | Valida la conexión a PostgreSQL; si la BD no existe la crea con su esquema de 31 tablas y datos semilla. Si ya existe, confirma su estado. |
-| **`resetear-db.bat`** | `database/` | **Limpieza y reseteo de BD:** Ofrece 3 opciones: (1) Vaciar tablas (TRUNCATE), (2) Vaciar + recargar datos semilla (03-seed-data.sql), o (3) Destruir y recrear toda la BD desde cero con 31 tablas. |
+| **`iniciar-db.bat`** | `database/` | Valida la conexión a PostgreSQL; si la BD no existe la crea con su esquema de 32 tablas y datos semilla. Si ya existe, confirma su estado. |
+| **`resetear-db.bat`** | `database/` | **Limpieza y reseteo de BD:** Ofrece 3 opciones: (1) Vaciar tablas (TRUNCATE), (2) Vaciar + recargar datos semilla (03-seed-data.sql), o (3) Destruir y recrear toda la BD desde cero con 32 tablas. |
 | **`iniciar-backend.bat`** | `backend/` | Revisa dependencias, compila TypeScript si falta y arranca el backend NestJS en el puerto 3001. |
 | **`iniciar-frontend.bat`** | `frontend/` | Revisa dependencias y arranca el frontend Next.js en el puerto 3000. |
 
@@ -24,7 +24,35 @@ Para facilitar la operación y evitar comandos manuales, se han creado los sigui
 
 - **Frontend:** Next.js 15 (App Router) + React 19 + Tailwind CSS (Puerto `3000`)
 - **Backend:** NestJS 10 + TypeORM + Passport JWT + bcrypt (Puerto `3001` - Documentación en [`backend/API_REST.md`](backend/API_REST.md))
-- **Base de Datos:** PostgreSQL 18 (31 tablas relacionales, Puerto `5432`, BD: `sismopaz_db`)
+- **Base de Datos:** PostgreSQL 18 (32 tablas relacionales, Puerto `5432`, BD: `sismopaz_db`)
+
+### Módulos incorporados en esta actualización
+
+Esta versión integra dos módulos que trabajan sobre la misma entidad normalizada `sismos`:
+
+- **Grupo 19 — Gestión de eventos sísmicos:** registro instrumental, detección y revisión
+  de posibles duplicados, catálogo técnico, ficha detallada, edición auditada y transición
+  controlada de estados `Pendiente → Revisado → Publicado`.
+- **Grupo 4 — Mapa de sismos y eventos geográficos:** mapa Leaflet/OpenStreetMap,
+  catálogo público paginado, filtros por municipio, macrodistrito, fecha y magnitud,
+  ficha cartográfica y cálculo de distancias geodésicas.
+
+La integración utiliza exclusivamente la API NestJS; el frontend no accede directamente
+a PostgreSQL. El mapa solo expone eventos en estado `Publicado`. La asociación con municipio
+y macrodistrito es opcional, por lo que también se admiten epicentros fuera de La Paz.
+
+Archivos y rutas relevantes para los demás grupos:
+
+- Backend: `backend/src/modules/sismos/`
+- Frontend técnico: `/monitoreo`, `/monitoreo/nuevo`, `/monitoreo/duplicados`
+- Frontend público: `/mapa`
+- API pública: `/api/public/sismos` y `/api/public/sismos/territorios`
+- Migración idempotente: `database/05-migration-mapa-sismos.sql`
+- Semilla cartográfica demo: `database/06-seed-mapa-demo.sql`
+
+Los scripts `iniciar-db.ps1`, `iniciar-todo.ps1` y `resetear-db.ps1` aplican automáticamente
+la migración y la semilla. La distancia al perímetro urbano usa un área referencial circular
+configurable sin PostGIS y está identificada expresamente como aproximación no oficial.
 
 ---
 
@@ -67,7 +95,7 @@ sismopaz/
 │
 └── database/                      # Scripts SQL ejecutados en PostgreSQL 18
     ├── 01-create-database.sql     # Creación de sismopaz_db
-    ├── 02-schema.sql              # DDL completo de 31 tablas
+    ├── 02-schema.sql              # DDL completo de 32 tablas
     └── 03-seed-data.sql           # Roles, macrodistritos paceños, catálogos
 ```
 

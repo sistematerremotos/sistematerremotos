@@ -100,7 +100,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
             </ul>
           </div>
 
-          {/* SECCIÓN 2: CIUDADANO REGISTRADO (SPRINT 5 & 4) */}
+          {/* Sección de ciudadano registrado */}
           {user && (
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
@@ -150,6 +150,28 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                         <span className={chipClass('/monitoreo')}>S7</span>
                       </Link>
                     </li>
+                    {user?.roles?.includes('Sismólogo') && (
+                      <>
+                      <li>
+                        <Link
+                          href="/monitoreo/nuevo"
+                          onClick={onClose}
+                          className={navItemClass('/monitoreo/nuevo')}
+                        >
+                          <span>Registrar Sismo</span>
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/monitoreo/duplicados"
+                          onClick={onClose}
+                          className={navItemClass('/monitoreo/duplicados')}
+                        >
+                          <span>Revisar Duplicados</span>
+                        </Link>
+                      </li>
+                      </>
+                    )}
                     <li>
                       <Link href="/auditoria" onClick={onClose} className={navItemClass('/auditoria')}>
                         <span>Auditoría Ciudadana</span>

@@ -49,7 +49,7 @@ export default function RegisterPage() {
     <div className="max-w-md mx-auto py-10">
       <Card
         title="Crear Cuenta Ciudadana"
-        subtitle="Sprint 5: Registro seguro con credenciales trazables (HU15)"
+        subtitle="Registro seguro con credenciales trazables"
       >
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">

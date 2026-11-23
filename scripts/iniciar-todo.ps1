@@ -50,6 +50,10 @@ if ($dbExists -match "1") {
     Write-Host "[OK] Tablas y catálogos iniciales insertados con éxito." -ForegroundColor Green
 }
 
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\05-migration-mapa-sismos.sql" | Out-Null
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\06-seed-mapa-demo.sql" | Out-Null
+Write-Host "[OK] Integración cartográfica verificada." -ForegroundColor Green
+
 # Liberar puertos 3000 y 3001 por si quedaron procesos previos
 $ports = @(3000, 3001)
 foreach ($p in $ports) {

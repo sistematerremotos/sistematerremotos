@@ -122,6 +122,80 @@ export class AppController {
             descripcion: 'Asignar rol directo cumpliendo la regla de rol único por usuario',
           },
         ],
+        registro_y_monitoreo_sismico: [
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos',
+            acceso: 'Sismólogo',
+            descripcion: 'Listado técnico paginado con filtros y orden cronológico',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/:id',
+            acceso: 'Sismólogo',
+            descripcion: 'Ficha técnica, procedencia e historial de un evento',
+          },
+          {
+            metodo: 'PATCH',
+            ruta: '/api/sismos/:id',
+            acceso: 'Sismólogo',
+            descripcion: 'Actualización técnica con control de versión y auditoría campo por campo',
+          },
+          {
+            metodo: 'PATCH',
+            ruta: '/api/sismos/:id/estado',
+            acceso: 'Sismólogo',
+            descripcion: 'Transición controlada Pendiente, Revisado y Publicado',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/:id/historial',
+            acceso: 'Sismólogo',
+            descripcion: 'Historial detallado de modificaciones técnicas',
+          },
+          {
+            metodo: 'POST',
+            ruta: '/api/sismos/verificar-duplicados',
+            acceso: 'Sismólogo',
+            descripcion: 'Busca coincidencias técnicas antes del registro de un evento',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/duplicados',
+            acceso: 'Sismólogo',
+            descripcion: 'Bandeja paginada de coincidencias y sus resoluciones',
+          },
+          {
+            metodo: 'PATCH',
+            ruta: '/api/sismos/duplicados/:id/resolver',
+            acceso: 'Sismólogo',
+            descripcion: 'Registra la decisión técnica sobre una posible duplicidad',
+          },
+          {
+            metodo: 'POST',
+            ruta: '/api/sismos',
+            acceso: 'Sismólogo',
+            descripcion: 'Registra un evento, su procedencia y estado inicial Pendiente',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/catalogos/tipos-magnitud',
+            acceso: 'Sismólogo',
+            descripcion: 'Catálogo de tipos de magnitud instrumental',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/catalogos/estados',
+            acceso: 'Sismólogo',
+            descripcion: 'Catálogo de estados del evento sísmico',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/sismos/catalogos/fuentes',
+            acceso: 'Sismólogo',
+            descripcion: 'Catálogo de fuentes sísmicas activas',
+          },
+        ],
       },
     };
   }

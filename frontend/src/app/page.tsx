@@ -227,52 +227,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ESTRUCTURA MODULAR / SPRINTS */}
-      <section className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="text-center space-y-1">
-          <h2 className="text-xl sm:text-2xl font-bold text-zinc-900">
-            Arquitectura Modular del Proyecto
-          </h2>
-          <p className="text-xs text-zinc-500">
-            Desarrollo colaborativo estructurado en 7 sprints independientes
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 bg-white rounded-lg border border-zinc-200">
-            <strong className="text-zinc-900 block font-bold">Sprint 1 (G4)</strong>
-            <span className="text-zinc-500">Mapa & Ficha Sísmica</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200">
-            <strong className="text-zinc-900 block font-bold">Sprint 2 (G2)</strong>
-            <span className="text-zinc-500">Alertas & Evacuación</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200">
-            <strong className="text-zinc-900 block font-bold">Sprint 3 (G3)</strong>
-            <span className="text-zinc-500">Guías Preventivas</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200 border-l-4 border-l-orange-500">
-            <strong className="text-zinc-900 block font-bold">Sprint 4 (G18-A)</strong>
-            <span className="text-zinc-500">Reportes e Intensidad MMI</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200 border-l-4 border-l-orange-500">
-            <strong className="text-zinc-900 block font-bold">Sprint 5 (G18-B)</strong>
-            <span className="text-zinc-500">Usuarios, Auth & Roles</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200">
-            <strong className="text-zinc-900 block font-bold">Sprint 6 (G14)</strong>
-            <span className="text-zinc-500">Estadísticas & Reportes</span>
-          </div>
-          <div className="p-3 bg-white rounded-lg border border-zinc-200">
-            <strong className="text-zinc-900 block font-bold">Sprint 7 (G19)</strong>
-            <span className="text-zinc-500">Catálogo & Monitoreo</span>
-          </div>
-          <div className="p-3 bg-zinc-100 rounded-lg border border-dashed border-zinc-300 flex items-center justify-center text-zinc-500 font-semibold">
-            PostgreSQL 18 + PostGIS
-          </div>
-        </div>
-      </section>
-
       {/* FOOTER */}
       <footer className="pt-8 pb-4 border-t border-zinc-200 text-center text-xs text-zinc-500 space-y-2">
         <p className="font-semibold text-zinc-700">

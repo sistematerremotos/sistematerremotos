@@ -144,10 +144,12 @@ CREATE TABLE IF NOT EXISTS fuentes_sismicas (
 -- B4: Sismos (Sprint 1 / Sprint 7)
 CREATE TABLE IF NOT EXISTS sismos (
     id_sismo                SERIAL PRIMARY KEY,
+    id_municipio            INT REFERENCES municipios(id_municipio),
+    id_macrodistrito        INT REFERENCES macrodistritos(id_macrodistrito),
     id_tipo_magnitud        INT NOT NULL REFERENCES tipos_magnitud(id_tipo_magnitud),
     id_estado_sismo         INT NOT NULL REFERENCES estados_sismo(id_estado_sismo),
     id_usuario_registro     INT NOT NULL REFERENCES usuarios(id_usuario),
-    fecha_hora_utc          TIMESTAMP NOT NULL,
+    fecha_hora_utc          TIMESTAMPTZ NOT NULL,
     magnitud                DECIMAL(4,2) NOT NULL,
     profundidad_km          DECIMAL(7,2) NOT NULL,
     latitud                 DECIMAL(9,6) NOT NULL,
@@ -155,6 +157,17 @@ CREATE TABLE IF NOT EXISTS sismos (
     observacion_referencia  VARCHAR(255),
     fecha_registro          TIMESTAMP NOT NULL DEFAULT NOW(),
     fecha_ultima_actualizacion TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS areas_urbanas_referencia (
+    id_area                 SERIAL PRIMARY KEY,
+    nombre                  VARCHAR(150) NOT NULL UNIQUE,
+    latitud_centro          DECIMAL(9,6) NOT NULL,
+    longitud_centro         DECIMAL(9,6) NOT NULL,
+    radio_km                DECIMAL(7,2) NOT NULL CHECK (radio_km > 0),
+    fuente                  VARCHAR(255) NOT NULL,
+    es_oficial              BOOLEAN NOT NULL DEFAULT FALSE,
+    activa                  BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS sismos_fuentes (

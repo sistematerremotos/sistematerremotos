@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 
@@ -14,7 +13,6 @@ export default function EstadisticasPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant="severe">Sprint 6 · Grupo 14</Badge>
               <span className="text-xs text-zinc-500">Módulo en Desarrollo</span>
             </div>
             <h1 className="text-2xl font-bold text-zinc-900">
@@ -55,7 +53,7 @@ export default function EstadisticasPage() {
           </Card>
         </div>
 
-        <Card title="Opciones de Exportación Institucional (RF6.01 / HU18)">
+        <Card title="Opciones de exportación institucional">
           <p className="text-sm text-zinc-600 mb-4">
             Generación de consolidados estructurados para el Gobierno Autónomo Municipal de La Paz (GAMLP) y el Observatorio San Calixto:
           </p>

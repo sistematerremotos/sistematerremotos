@@ -48,12 +48,17 @@ if ($dbExists -match "1") {
     Write-Host "[OK] Base de datos creada." -ForegroundColor Green
 
     Write-Host "[3/3] Ejecutando esquema y datos semilla..." -ForegroundColor Yellow
-    Write-Host "  -> Creando 31 tablas (02-schema.sql)..." -ForegroundColor Gray
+    Write-Host "  -> Creando 32 tablas (02-schema.sql)..." -ForegroundColor Gray
     & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\02-schema.sql" | Out-Null
     Write-Host "  -> Insertando datos semilla (03-seed-data.sql)..." -ForegroundColor Gray
     & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\03-seed-data.sql" | Out-Null
     Write-Host "[OK] Esquema y datos semilla insertados exitosamente." -ForegroundColor Green
 }
+
+Write-Host "[3/3] Aplicando integración cartográfica idempotente..." -ForegroundColor Yellow
+& $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\05-migration-mapa-sismos.sql" | Out-Null
+& $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\06-seed-mapa-demo.sql" | Out-Null
+Write-Host "[OK] Mapa y catálogo sísmico preparados." -ForegroundColor Green
 
 Write-Host "`n========================================================" -ForegroundColor Cyan
 Write-Host "   BASE DE DATOS LISTA Y VERIFICADA" -ForegroundColor Green

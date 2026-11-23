@@ -132,7 +132,7 @@ export default function AdminUsersPage() {
           <div>
             <h1 className="text-2xl font-bold text-zinc-900">Gobernanza de Cuentas y Seguridad</h1>
             <p className="text-sm text-zinc-500">
-              Sprint 5 (HU17 / RF5.03): Habilitación, suspensión de cuentas, validación de matrículas y rol único por usuario.
+              Habilitación, suspensión de cuentas, validación de matrículas y rol único por usuario.
             </p>
           </div>
         </div>

@@ -68,9 +68,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-1">
                     Mapa interactivo de sismos georreferenciados en La Paz.
                   </p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                    Sprint 1
-                  </span>
                 </div>
               </div>
             </Card>
@@ -86,9 +83,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-1">
                     Alertas sísmicas activas y puntos de evacuación.
                   </p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                    Sprint 2
-                  </span>
                 </div>
               </div>
             </Card>
@@ -104,9 +98,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-1">
                     Instrucciones antes, durante y después de un sismo.
                   </p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                    Sprint 3
-                  </span>
                 </div>
               </div>
             </Card>
@@ -131,9 +122,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-1">
                     Gestiona tus datos personales, contraseña y zonas de alerta.
                   </p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                    Sprint 5
-                  </span>
                 </div>
               </div>
             </Card>
@@ -149,9 +137,6 @@ export default function DashboardPage() {
                   <p className="text-xs text-zinc-500 mt-1">
                     Reporta la intensidad percibida durante un sismo (Escala MMI).
                   </p>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                    Sprint 4
-                  </span>
                 </div>
               </div>
             </Card>
@@ -177,9 +162,6 @@ export default function DashboardPage() {
                     <p className="text-xs text-zinc-500 mt-1">
                       Registro, monitoreo y revisión de eventos sísmicos.
                     </p>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                      Sprint 7
-                    </span>
                   </div>
                 </div>
               </Card>
@@ -195,9 +177,6 @@ export default function DashboardPage() {
                     <p className="text-xs text-zinc-500 mt-1">
                       Validar o rechazar reportes ciudadanos de intensidad.
                     </p>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                      Sprint 4
-                    </span>
                   </div>
                 </div>
               </Card>
@@ -213,9 +192,6 @@ export default function DashboardPage() {
                     <p className="text-xs text-zinc-500 mt-1">
                       Informes consolidados y exportación PDF/CSV/XLSX.
                     </p>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                      Sprint 6
-                    </span>
                   </div>
                 </div>
               </Card>
@@ -242,9 +218,6 @@ export default function DashboardPage() {
                     <p className="text-xs text-zinc-500 mt-1">
                       Habilitar/suspender cuentas y asignar rol de Sismólogo.
                     </p>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 text-zinc-600 mt-2 inline-block">
-                      Sprint 5
-                    </span>
                   </div>
                 </div>
               </Card>

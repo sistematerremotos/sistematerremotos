@@ -172,7 +172,7 @@ export default function ProfilePage() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900">Mi Perfil y Preferencias</h1>
           <p className="text-sm text-zinc-500">
-            Sprint 5 (HU16): Gestión de datos personales, credenciales y suscripciones a macrodistritos.
+            Gestión de datos personales, credenciales y suscripciones a macrodistritos.
           </p>
         </div>
 

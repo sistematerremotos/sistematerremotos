@@ -398,6 +398,158 @@ Asignación o cambio directo de rol garantizando la regla de rol único (reempla
 
 ---
 
+### 5. Módulo de Registro Sísmico (`/api/sismos`)
+
+*Todos los endpoints actuales de este módulo requieren token JWT con rol `Sismólogo`.*
+
+#### `POST /api/sismos`
+Registra un evento instrumental, asocia su fuente principal y crea el historial inicial
+con estado `Pendiente`. Las tres operaciones se ejecutan en una única transacción.
+
+- **Cuerpo de la petición:**
+```json
+{
+  "fechaHoraUtc": "2026-11-22T18:00:00.000Z",
+  "magnitud": 4.2,
+  "idTipoMagnitud": 1,
+  "profundidadKm": 35.5,
+  "latitud": -16.495,
+  "longitud": -68.1336,
+  "observacionReferencia": "25 km al noreste de la ciudad de La Paz",
+  "idFuente": 1,
+  "identificadorExterno": "OSC-2026-001",
+  "confirmarPosibleDuplicado": false
+}
+```
+
+- **Respuesta (201 Created):** devuelve el evento con su tipo de magnitud, estado y fuente.
+- **Validaciones:** fecha ISO 8601 UTC, magnitud entre -2 y 10, profundidad no negativa,
+  latitud entre -90 y 90, longitud entre -180 y 180, catálogos existentes y fuente activa.
+- Si existen candidatos y `confirmarPosibleDuplicado` no es `true`, responde `409 Conflict`.
+
+#### `POST /api/sismos/verificar-duplicados`
+Compara el evento propuesto con el catálogo sin crear registros. Devuelve diferencias
+temporales, geográficas, de magnitud y profundidad, además de los motivos de coincidencia.
+
+Los umbrales predeterminados son 300 segundos, 50 km, 0.5 de magnitud y 20 km de
+profundidad. Se configuran mediante variables de entorno. El mismo identificador externo
+en la misma fuente es una señal fuerte. El resultado es una advertencia técnica y no una
+clasificación científica definitiva.
+
+- **Respuesta sin coincidencias:**
+```json
+{
+  "posibleDuplicado": false,
+  "candidatos": [],
+  "umbralesAplicados": {
+    "tiempoSegundos": 300,
+    "distanciaKm": 50,
+    "magnitud": 0.5,
+    "profundidadKm": 20
+  }
+}
+```
+
+#### Catálogos técnicos
+
+```http
+GET /api/sismos/catalogos/tipos-magnitud
+GET /api/sismos/catalogos/estados
+GET /api/sismos/catalogos/fuentes
+```
+
+El catálogo de fuentes devuelve únicamente fuentes activas.
+
+#### `GET /api/sismos`
+Lista eventos desde el más reciente con paginación y filtros combinables.
+
+| Parámetro | Descripción |
+|---|---|
+| `pagina` | Página solicitada, desde 1. |
+| `limite` | Registros por página, máximo 100. |
+| `fechaDesde`, `fechaHasta` | Fechas ISO 8601 en UTC. |
+| `magnitudMin`, `magnitudMax` | Intervalo de magnitud entre -2 y 10. |
+| `idTipoMagnitud` | Tipo instrumental. |
+| `idEstadoSismo` | Estado del evento. |
+| `idFuente` | Fuente asociada. |
+| `ubicacion` | Búsqueda parcial no sensible a mayúsculas. |
+
+La respuesta contiene `items` y metadatos en `paginacion` (`total`,
+`totalPaginas`, `tieneAnterior` y `tieneSiguiente`).
+
+#### `GET /api/sismos/:id`
+Devuelve la ficha técnica del evento, sus fuentes, registrador, historial de estados
+y posibles duplicados relacionados. La respuesta omite contraseñas y demás campos
+sensibles de las cuentas de usuario.
+
+#### `PATCH /api/sismos/:id`
+Actualiza parámetros técnicos y procedencia. Requiere `fechaUltimaActualizacion`
+con la versión recibida en la ficha. Si otro usuario modificó el evento, responde
+`409 Conflict` y exige recargar los datos.
+
+Cada campo realmente modificado genera una entrada independiente con usuario,
+fecha, valor anterior y valor nuevo. Si no existen diferencias, responde `400`.
+La operación completa utiliza una transacción.
+
+#### `GET /api/sismos/:id/historial`
+Devuelve el historial técnico ordenado desde el cambio más reciente.
+
+#### `POST /api/sismos/:id/verificar-duplicados`
+Verifica los parámetros propuestos para una edición, excluyendo al propio evento
+de los candidatos. Una actualización con coincidencias requiere confirmación explícita.
+
+#### `PATCH /api/sismos/:id/estado`
+Ejecuta la siguiente transición autorizada del ciclo de vida.
+
+```json
+{
+  "idEstadoSismo": 2,
+  "fechaUltimaActualizacion": "2026-11-22T19:00:00.000Z",
+  "observacion": "Parámetros revisados contra la fuente instrumental"
+}
+```
+
+Reglas:
+
+```text
+Pendiente → Revisado → Publicado
+```
+
+No se permiten saltos, retrocesos ni avances posteriores a `Publicado`. Cada transición
+genera historial. Si un evento publicado se modifica técnicamente, retorna automáticamente
+a `Revisado` y requiere una nueva publicación.
+
+#### `GET /api/sismos/duplicados`
+Lista casos de posible duplicidad con paginación. Acepta `estadoRevision`, `pagina`
+y `limite`. Cada elemento incluye los parámetros técnicos y procedencia de ambos eventos.
+
+Estados disponibles:
+
+```text
+Pendiente de revisión
+Confirmado como distinto
+Confirmado como duplicado
+Descartado
+```
+
+#### `GET /api/sismos/duplicados/:id`
+Devuelve la comparación completa, decisión, observaciones, usuario y fechas del caso.
+
+#### `PATCH /api/sismos/duplicados/:id/resolver`
+Registra la decisión del Sismólogo. Solo acepta casos pendientes y requiere una
+justificación técnica no vacía.
+
+```json
+{
+  "estadoRevision": "Confirmado como distinto",
+  "observacion": "Las fuentes institucionales confirmaron eventos independientes."
+}
+```
+
+La resolución no elimina, sobrescribe ni fusiona eventos sísmicos.
+
+---
+
 ## 🛑 Códigos de Estado HTTP Utilizados
 
 | Código | Descripción | Casos de Uso |
@@ -409,3 +561,22 @@ Asignación o cambio directo de rol garantizando la regla de rol único (reempla
 | `403 Forbidden` | Acceso denegado por rol | Usuario sin permisos de Administrador |
 | `404 Not Found` | Recurso inexistente | Usuario, rol o macrodistrito no encontrado |
 | `409 Conflict` | Conflicto de unicidad | Correo electrónico ya registrado previamente |
+# Catálogo cartográfico público (Sprint 1 + Sprint 7)
+
+El mapa público consume exclusivamente la API NestJS y la tabla normalizada `sismos`.
+No consulta PostgreSQL desde el frontend y nunca expone eventos `Pendiente` o `Revisado`.
+
+- `GET /api/public/sismos`: catálogo y puntos del mapa. Acepta `pagina`, `limite`,
+  `fechaDesde`, `fechaHasta`, `magnitudMin`, `magnitudMax` y `ubicacion`.
+- `GET /api/public/sismos/ubicaciones`: ubicaciones disponibles entre eventos publicados.
+- `GET /api/public/sismos/territorios`: municipios y macrodistritos para filtros por ID.
+- `GET /api/public/sismos/:id`: ficha técnica de un evento publicado.
+
+Las coordenadas usan WGS 84 (EPSG:4326). `epicentralDistanceKm` es una distancia
+Haversine aproximada a Plaza Murillo; no representa distancia al límite urbano.
+Los eventos importados como demostración se reconocen por `DEMO-SPRINT1-*`.
+Los sismos admiten `idMunicipio` e `idMacrodistrito` opcionales en registro y edición.
+Si se informa un macrodistrito, la API valida que pertenezca al municipio. La distancia
+`urbanAreaDistanceKm` se calcula contra el radio parametrizado en
+`areas_urbanas_referencia`; la semilla incluida es una aproximación circular de 10 km
+identificada expresamente como no oficial.

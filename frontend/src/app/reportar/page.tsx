@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
@@ -25,7 +24,6 @@ export default function ReportarPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant="warning">Sprint 4 · Grupo 18 (Parte A)</Badge>
               <span className="text-xs text-zinc-500">Módulo en Desarrollo</span>
             </div>
             <h1 className="text-2xl font-bold text-zinc-900">
@@ -63,7 +61,7 @@ export default function ReportarPage() {
             </Button>
           </div>
         ) : (
-          <Card title="Formulario de Reporte Técnico (RF4.01 / HU13)">
+          <Card title="Formulario de reporte técnico">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
