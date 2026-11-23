@@ -43,6 +43,7 @@ export class UsersService {
       telefono: usuario.telefono,
       estado: usuario.estado,
       ci: usuario.ci,
+      requiereCambioClave: usuario.requiereCambioClave,
       fechaCreacion: usuario.fechaCreacion,
       fechaActualizacion: usuario.fechaActualizacion,
       roles: usuario.roles.map((r) => r.nombre),
@@ -177,6 +178,7 @@ export class UsersService {
     }
 
     usuario.passwordHash = await bcrypt.hash(changePasswordDto.passwordNuevo, this.BCRYPT_ROUNDS);
+    usuario.requiereCambioClave = false;
     usuario.fechaActualizacion = new Date();
     await this.usuarioRepository.save(usuario);
 

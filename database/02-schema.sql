@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     password_hash       VARCHAR(255) NOT NULL,
     telefono            VARCHAR(20),
     estado              BOOLEAN NOT NULL DEFAULT TRUE,
+    requiere_cambio_clave BOOLEAN NOT NULL DEFAULT FALSE,
     fecha_creacion      DATE NOT NULL DEFAULT CURRENT_DATE,
     fecha_actualizacion TIMESTAMP NOT NULL DEFAULT NOW()
 );

@@ -16,6 +16,7 @@ export default function ProfilePage() {
   const [selectedMacro, setSelectedMacro] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [editando, setEditando] = useState(false);
 
   // Form states
   const [nombre, setNombre] = useState('');
@@ -75,6 +76,7 @@ export default function ProfilePage() {
       });
       setMsg({ text: 'Perfil actualizado exitosamente', type: 'success' });
       setStoredUser({ ...getStoredUser(), nombre, apellidos, correo, telefono });
+      setEditando(false);
       loadData();
     } catch (err: any) {
       setMsg({ text: err.message, type: 'error' });
@@ -312,18 +314,23 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* EDITAR DATOS PERSONALES */}
-          <Card title="Datos Personales" subtitle="Actualiza tus datos de contacto">
+          <Card
+            title="Datos Personales"
+            subtitle={editando ? 'Edita tus datos y guarda los cambios' : 'Tus datos personales registrados'}
+          >
             <form onSubmit={handleUpdateProfile} className="space-y-2">
               <Input
                 label="Nombres"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
+                disabled={!editando}
                 required
               />
               <Input
                 label="Apellidos"
                 value={apellidos}
                 onChange={(e) => setApellidos(e.target.value)}
+                disabled={!editando}
                 required
               />
               <Input
@@ -331,22 +338,53 @@ export default function ProfilePage() {
                 type="email"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
+                disabled={!editando}
                 required
               />
               <Input
                 label="CI"
                 value={ci}
                 onChange={(e) => setCi(e.target.value)}
+                disabled={!editando}
               />
               <Input
                 label="Teléfono"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
+                disabled={!editando}
               />
               <div className="pt-2">
-                <Button type="submit" variant="accent" className="w-full">
-                  Guardar Cambios
-                </Button>
+                {editando ? (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => {
+                        setNombre(profile?.nombre || '');
+                        setApellidos(profile?.apellidos || '');
+                        setCorreo(profile?.correo || '');
+                        setCi(profile?.ci || '');
+                        setTelefono(profile?.telefono || '');
+                        setEditando(false);
+                      }}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button type="submit" variant="accent" className="flex-1">
+                      Guardar Cambios
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="accent"
+                    className="w-full"
+                    onClick={() => setEditando(true)}
+                  >
+                    Actualizar datos
+                  </Button>
+                )}
               </div>
             </form>
           </Card>

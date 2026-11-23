@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -11,10 +12,14 @@ import { PerfilSismologo } from '../users/entities/perfil-sismologo.entity';
 import { SesionUsuario } from '../users/entities/sesion-usuario.entity';
 import { UpdateUserStatusDto } from './dto/update-status.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 import { RoleName } from '../../common/constants/roles.constant';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AdminService {
+  private readonly BCRYPT_ROUNDS = 12;
+
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarioRepo: Repository<Usuario>,
@@ -25,6 +30,76 @@ export class AdminService {
     @InjectRepository(SesionUsuario)
     private readonly sesionRepo: Repository<SesionUsuario>,
   ) {}
+
+  async createUser(dto: CreateUserDto) {
+    const correo = dto.correo.trim().toLowerCase();
+    const ci = dto.ci.trim();
+
+    if (!ci) {
+      throw new BadRequestException('La CI es obligatoria');
+    }
+    if (await this.usuarioRepo.findOne({ where: { correo } })) {
+      throw new ConflictException('El correo electrónico ya está registrado');
+    }
+    if (await this.usuarioRepo.findOne({ where: { ci } })) {
+      throw new ConflictException('La CI ya está registrada');
+    }
+
+    const rol = await this.rolRepo.findOne({ where: { nombre: dto.rol } });
+    if (!rol) {
+      throw new NotFoundException('El rol especificado no existe');
+    }
+
+    if (
+      dto.rol === RoleName.SISMOLOGO &&
+      (!dto.numeroAcreditacion?.trim() || !dto.institucionAcreditadora?.trim())
+    ) {
+      throw new BadRequestException(
+        'Para crear un Sismólogo se requieren matrícula e institución acreditadora',
+      );
+    }
+
+    // La CI es la contraseña inicial; se hashea con el mismo coste que el registro
+    const passwordHash = await bcrypt.hash(ci, this.BCRYPT_ROUNDS);
+
+    const usuario = this.usuarioRepo.create({
+      nombre: dto.nombre,
+      apellidos: dto.apellidos,
+      correo,
+      ci,
+      passwordHash,
+      telefono: dto.telefono || null,
+      estado: true,
+      requiereCambioClave: true,
+      roles: [rol],
+    });
+    const saved = await this.usuarioRepo.save(usuario);
+
+    if (dto.rol === RoleName.SISMOLOGO) {
+      await this.perfilSismologoRepo.save(
+        this.perfilSismologoRepo.create({
+          idUsuario: saved.idUsuario,
+          numeroAcreditacion: dto.numeroAcreditacion.trim(),
+          institucionAcreditadora: dto.institucionAcreditadora.trim(),
+          fechaVerificacion: new Date().toISOString().split('T')[0],
+          vigente: true,
+          estadoSolicitud: 'APROBADA',
+        }),
+      );
+    }
+
+    return {
+      mensaje: `Cuenta ${rol.nombre} creada. Su contraseña inicial es la CI y deberá cambiarla en el primer ingreso.`,
+      usuario: {
+        idUsuario: saved.idUsuario,
+        nombre: saved.nombre,
+        apellidos: saved.apellidos,
+        correo: saved.correo,
+        ci: saved.ci,
+        roles: [rol.nombre],
+      },
+    };
+  }
 
   async listUsers(search?: string, roleFilter?: string) {
     const qb = this.usuarioRepo

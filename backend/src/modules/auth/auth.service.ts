@@ -115,6 +115,7 @@ export class AuthService {
         correo: usuario.correo,
         telefono: usuario.telefono,
         roles: usuario.roles.map((r) => r.nombre),
+        requiereCambioClave: usuario.requiereCambioClave,
       },
     };
   }

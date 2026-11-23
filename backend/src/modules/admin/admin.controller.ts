@@ -12,6 +12,7 @@ import {
 import { AdminService } from './admin.service';
 import { UpdateUserStatusDto } from './dto/update-status.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -22,6 +23,11 @@ import { RoleName } from '../../common/constants/roles.constant';
 @Roles(RoleName.ADMINISTRADOR)
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
+
+  @Post('users')
+  async createUser(@Body() dto: CreateUserDto) {
+    return this.adminService.createUser(dto);
+  }
 
   @Get('users')
   async listUsers(

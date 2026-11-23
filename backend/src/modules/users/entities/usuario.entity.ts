@@ -39,6 +39,9 @@ export class Usuario {
   @Column({ default: true })
   estado: boolean;
 
+  @Column({ name: 'requiere_cambio_clave', default: false })
+  requiereCambioClave: boolean;
+
   @Column({ name: 'fecha_creacion', type: 'date', default: () => 'CURRENT_DATE' })
   fechaCreacion: string;
 
