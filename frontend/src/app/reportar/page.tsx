@@ -1,130 +1,42 @@
 'use client';
 
-import React, { useState } from 'react';
 import Link from 'next/link';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { FormEvent, useEffect, useState } from 'react';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { Input } from '../../components/ui/Input';
+import { apiFetch } from '../../lib/api';
+
+type Catalogos = { macrodistritos: Array<{ idMacrodistrito: number; nombre: string }>; intensidades: Array<{ idIntensidad: number; grado: number; numeroRomano: string; nombre: string }> };
 
 export default function ReportarPage() {
-  const [macrodistrito, setMacrodistrito] = useState('Cotahuma');
-  const [intensidad, setIntensidad] = useState('IV');
-  const [comentario, setComentario] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [catalogos, setCatalogos] = useState<Catalogos>({ macrodistritos: [], intensidades: [] });
+  const [form, setForm] = useState({ idMacrodistrito: '', idIntensidad: '', latitud: '-16.495600', longitud: '-68.133600', precisionGpsM: '10', comentario: '' });
+  const [resultado, setResultado] = useState<{ idReporte: number; estado: string } | null>(null);
+  const [error, setError] = useState(''); const [enviando, setEnviando] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
+  useEffect(() => { apiFetch<Catalogos>('/reportes/catalogos').then(setCatalogos).catch((e) => setError(e.message)); }, []);
+  const actualizar = (campo: keyof typeof form, valor: string) => setForm({ ...form, [campo]: valor });
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault(); setEnviando(true); setError('');
+    try {
+      const data = await apiFetch<{ reporte: { idReporte: number; estado: string } }>('/reportes', { method: 'POST', body: JSON.stringify({ idMacrodistrito: Number(form.idMacrodistrito), idIntensidad: Number(form.idIntensidad), latitud: Number(form.latitud), longitud: Number(form.longitud), precisionGpsM: Number(form.precisionGpsM), comentario: form.comentario.trim() || undefined }) });
+      setResultado(data.reporte);
+    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo registrar el reporte'); }
+    finally { setEnviando(false); }
   };
 
-  return (
-    <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs text-zinc-500">Módulo en Desarrollo</span>
-            </div>
-            <h1 className="text-2xl font-bold text-zinc-900">
-              Reportar Percepción Sísmica Ciudadana
-            </h1>
-            <p className="text-sm text-zinc-500">
-              Captura de reportes de intensidad en superficie bajo la Escala de Mercalli Modificada (MMI).
-            </p>
-          </div>
-          <Link href="/dashboard">
-            <Button variant="outline" className="text-xs">
-              ← Volver al Panel
-            </Button>
-          </Link>
-        </div>
-
-        {submitted ? (
-          <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-3">
-            <span className="text-4xl">✅</span>
-            <h2 className="text-lg font-bold text-emerald-900">
-              ¡Reporte Registrado con Éxito!
-            </h2>
-            <p className="text-sm text-emerald-700 max-w-md mx-auto">
-              Tu reporte ha quedado guardado con estado <strong className="font-semibold">"Pendiente"</strong> y será auditado por el equipo técnico sismológico (RF4.01 / RF4.02).
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSubmitted(false);
-                setComentario('');
-              }}
-              className="text-xs mt-2"
-            >
-              Enviar otro reporte
-            </Button>
-          </div>
-        ) : (
-          <Card title="Formulario de reporte técnico">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
-                  Macrodistrito de Percepción
-                </label>
-                <select
-                  value={macrodistrito}
-                  onChange={(e) => setMacrodistrito(e.target.value)}
-                  className="w-full min-h-[44px] px-4 py-2 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-800 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15"
-                >
-                  <option value="Cotahuma">Cotahuma</option>
-                  <option value="Max Paredes">Max Paredes</option>
-                  <option value="Periférica">Periférica</option>
-                  <option value="San Antonio">San Antonio</option>
-                  <option value="Sur">Sur</option>
-                  <option value="Mallasa">Mallasa</option>
-                  <option value="Centro">Centro</option>
-                  <option value="Hampaturi">Hampaturi</option>
-                  <option value="Zongo">Zongo</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
-                  Intensidad Percibida (Escala Mercalli Modificada - MMI)
-                </label>
-                <select
-                  value={intensidad}
-                  onChange={(e) => setIntensidad(e.target.value)}
-                  className="w-full min-h-[44px] px-4 py-2 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-800 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15"
-                >
-                  <option value="I">I - No sentido</option>
-                  <option value="II">II - Muy débil (reposo)</option>
-                  <option value="III">III - Leve (vibración interior)</option>
-                  <option value="IV">IV - Moderado (sentido por muchos)</option>
-                  <option value="V">V - Fuerte (oscilación de objetos)</option>
-                  <option value="VI">VI - Bastante fuerte (daños leves)</option>
-                  <option value="VII">VII - Muy fuerte (daño estructural)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
-                  Comentario u Observaciones Adicionales
-                </label>
-                <textarea
-                  rows={3}
-                  value={comentario}
-                  onChange={(e) => setComentario(e.target.value)}
-                  placeholder="Describe lo que sentiste, ruidos subterráneos, objetos caídos, etc..."
-                  className="w-full p-3 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-800 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15"
-                />
-              </div>
-
-              <div className="pt-2">
-                <Button type="submit" variant="accent" className="w-full">
-                  Enviar Reporte Ciudadano
-                </Button>
-              </div>
-            </form>
-          </Card>
-        )}
-      </div>
-    </ProtectedRoute>
-  );
+  return <ProtectedRoute><div className="space-y-6 max-w-3xl mx-auto">
+    <div className="flex justify-between gap-4"><div><h1 className="text-2xl font-bold">Reportar percepción sísmica ciudadana</h1><p className="text-sm text-zinc-500">Registra la intensidad percibida con ubicación geográfica.</p></div><Link href="/dashboard"><Button variant="outline">← Volver</Button></Link></div>
+    {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
+    {resultado ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center"><h2 className="font-bold text-emerald-900">Reporte #{resultado.idReporte} registrado</h2><p className="text-sm text-emerald-700">Estado: {resultado.estado}. Ya está disponible para auditoría.</p><Button variant="outline" className="mt-4" onClick={() => setResultado(null)}>Enviar otro reporte</Button></div> :
+    <Card title="Formulario de reporte ciudadano"><form onSubmit={enviar} className="space-y-4">
+      <label className="block text-sm font-semibold">Macrodistrito<select required value={form.idMacrodistrito} onChange={(e) => actualizar('idMacrodistrito', e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border p-2"><option value="">Seleccione</option>{catalogos.macrodistritos.map((x) => <option key={x.idMacrodistrito} value={x.idMacrodistrito}>{x.nombre}</option>)}</select></label>
+      <label className="block text-sm font-semibold">Intensidad MMI<select required value={form.idIntensidad} onChange={(e) => actualizar('idIntensidad', e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border p-2"><option value="">Seleccione</option>{catalogos.intensidades.map((x) => <option key={x.idIntensidad} value={x.idIntensidad}>{x.numeroRomano} — {x.nombre}</option>)}</select></label>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4"><Input required label="Latitud" type="number" step="0.000001" value={form.latitud} onChange={(e) => actualizar('latitud', e.target.value)} /><Input required label="Longitud" type="number" step="0.000001" value={form.longitud} onChange={(e) => actualizar('longitud', e.target.value)} /><Input label="Precisión GPS (m)" type="number" min="0" value={form.precisionGpsM} onChange={(e) => actualizar('precisionGpsM', e.target.value)} /></div>
+      <label className="block text-sm font-semibold">Comentario<textarea value={form.comentario} onChange={(e) => actualizar('comentario', e.target.value)} className="mt-1 w-full min-h-24 rounded-lg border p-3" placeholder="Describe lo que sentiste" /></label>
+      <Button type="submit" variant="accent" className="w-full" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar reporte ciudadano'}</Button>
+    </form></Card>}
+  </div></ProtectedRoute>;
 }

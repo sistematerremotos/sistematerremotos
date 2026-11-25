@@ -7,6 +7,7 @@ import { UsersModule } from './modules/users/users.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { SismosModule, SISMOS_ENTITIES } from './modules/sismos/sismos.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 
 import { Usuario } from './modules/users/entities/usuario.entity';
 import { Rol } from './modules/users/entities/rol.entity';
@@ -43,6 +44,7 @@ dotenv.config();
     SubscriptionsModule,
     AdminModule,
     SismosModule,
+    ReportesModule,
   ],
   controllers: [AppController],
 })

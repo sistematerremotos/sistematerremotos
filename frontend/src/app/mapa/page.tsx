@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import type { PublicSismo } from '../../components/mapa/SeismicMap';
+import type { PublicSismo, ReporteValidado } from '../../components/mapa/SeismicMap';
 import { apiFetch } from '../../lib/api';
 
 const SeismicMap = dynamic(() => import('../../components/mapa/SeismicMap'), { ssr: false, loading: () => <div className="h-[520px] animate-pulse bg-zinc-100" /> });
@@ -15,6 +15,7 @@ export default function MapaPage() {
   const [catalogo, setCatalogo] = useState<Catalogo>(vacio);
   const [territorios, setTerritorios] = useState<Territorios>({ municipios: [], macrodistritos: [] });
   const [seleccion, setSeleccion] = useState<PublicSismo | null>(null);
+  const [reportes, setReportes] = useState<ReporteValidado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState({ ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
@@ -33,6 +34,7 @@ export default function MapaPage() {
   useEffect(() => {
     cargar();
     apiFetch<Territorios>('/public/sismos/territorios').then(setTerritorios).catch(() => setTerritorios({ municipios: [], macrodistritos: [] }));
+    apiFetch<ReporteValidado[]>('/public/reportes').then(setReportes).catch(() => setReportes([]));
     // La carga inicial debe ejecutarse una sola vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -63,8 +65,8 @@ export default function MapaPage() {
       </aside>
       <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
         {error && <div className="bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
-        <div className="relative">{cargando && <div className="absolute right-3 top-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow">Actualizando…</div>}<SeismicMap eventos={catalogo.mapaEventos} onSelect={setSeleccion} /></div>
-        <div className="flex flex-wrap gap-4 border-t p-3 text-xs"><span className="text-emerald-600">● &lt; 3</span><span className="text-yellow-600">● 3–3.9</span><span className="text-orange-600">● 4–4.9</span><span className="text-rose-600">● ≥ 5</span></div>
+        <div className="relative">{cargando && <div className="absolute right-3 top-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow">Actualizando…</div>}<SeismicMap eventos={catalogo.mapaEventos} reportes={reportes} onSelect={setSeleccion} /></div>
+        <div className="flex flex-wrap gap-4 border-t p-3 text-xs"><span className="text-emerald-600">● Sismo &lt; 3</span><span className="text-yellow-600">● Sismo 3–3.9</span><span className="text-orange-600">● Sismo 4–4.9</span><span className="text-rose-600">● Sismo ≥ 5</span><span className="text-blue-600">● Reporte ciudadano validado</span></div>
       </section>
     </div>
     <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
@@ -72,6 +74,7 @@ export default function MapaPage() {
       <div className="divide-y">{catalogo.eventos.map((e) => <button key={e.id} onClick={() => setSeleccion(e)} className="grid w-full gap-2 p-4 text-left hover:bg-zinc-50 sm:grid-cols-[110px_1fr_200px] sm:items-center"><strong className="text-lg text-orange-700">M {e.magnitude.toFixed(1)} {e.magnitudeType}</strong><span><b>{e.location}</b><small className="block text-zinc-500">Profundidad {e.depthKm.toFixed(1)} km · {e.source}</small></span><time className="text-sm text-zinc-600">{fechaBot(e.occurredAt)}</time></button>)}{!cargando && !catalogo.eventos.length && <p className="p-8 text-center text-zinc-500">No hay eventos publicados con estos filtros.</p>}</div>
       <div className="flex items-center justify-between border-t p-4 text-sm"><button disabled={catalogo.paginacion.pagina <= 1} onClick={() => cargar(catalogo.paginacion.pagina - 1)} className="rounded border px-3 py-2 disabled:opacity-40">Anterior</button><span>Página {catalogo.paginacion.pagina} de {catalogo.paginacion.totalPaginas}</span><button disabled={catalogo.paginacion.pagina >= catalogo.paginacion.totalPaginas} onClick={() => cargar(catalogo.paginacion.pagina + 1)} className="rounded border px-3 py-2 disabled:opacity-40">Siguiente</button></div>
     </section>
+    <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm"><div className="border-b p-4"><h2 className="font-bold">Reportes ciudadanos validados</h2><p className="text-xs text-zinc-500">Capa de intensidad MMI separada del catálogo instrumental de sismos.</p></div><div className="divide-y">{reportes.map((r) => <div key={r.idReporte} className="grid gap-2 p-4 sm:grid-cols-[120px_1fr_220px]"><strong className="text-blue-700">#REP-{String(r.idReporte).padStart(3, '0')}</strong><span><b>{r.macrodistrito}</b><small className="block text-zinc-500">MMI {r.numeroRomano} · {r.intensidad}</small></span><time className="text-sm text-zinc-600">{fechaBot(r.fechaReporte)}</time></div>)}{!reportes.length && <p className="p-6 text-center text-zinc-500">No hay reportes ciudadanos validados.</p>}</div></section>
     {seleccion && <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4" onClick={() => setSeleccion(null)}><article role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"><div className="flex justify-between"><h2 className="text-xl font-bold">Ficha técnica #{seleccion.id}</h2><button onClick={() => setSeleccion(null)} aria-label="Cerrar" className="text-2xl">×</button></div><dl className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-zinc-500">Magnitud</dt><dd className="font-bold">{seleccion.magnitude} {seleccion.magnitudeType}</dd></div><div><dt className="text-zinc-500">Profundidad</dt><dd>{seleccion.depthKm} km</dd></div><div className="col-span-2"><dt className="text-zinc-500">Fecha y hora BOT</dt><dd>{fechaBot(seleccion.occurredAt)}</dd></div><div className="col-span-2"><dt className="text-zinc-500">Ubicación</dt><dd>{seleccion.location}</dd><dd className="text-xs text-zinc-500">{seleccion.municipality?.name || 'Sin municipio'}{seleccion.macroDistrict ? ` · ${seleccion.macroDistrict.name}` : ''}</dd></div><div><dt className="text-zinc-500">Coordenadas</dt><dd>{seleccion.latitude}, {seleccion.longitude}</dd></div><div><dt className="text-zinc-500">Distancia a Plaza Murillo</dt><dd>{seleccion.epicentralDistanceKm} km</dd></div><div className="col-span-2"><dt className="text-zinc-500">Distancia al perímetro urbano referencial</dt><dd>{seleccion.urbanAreaDistanceKm === null ? 'No calculada' : `${seleccion.urbanAreaDistanceKm} km`}</dd><dd className="text-xs text-zinc-500">{seleccion.urbanAreaSource}</dd></div><div className="col-span-2"><dt className="text-zinc-500">Fuente</dt><dd>{seleccion.source}{seleccion.externalId ? ` · ${seleccion.externalId}` : ''}</dd></div></dl></article></div>}
   </div>;
 }
