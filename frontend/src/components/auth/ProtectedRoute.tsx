@@ -38,6 +38,11 @@ export function ProtectedRoute({ children, requiredRoles }: Props) {
         if (isMounted) {
           setStoredUser(freshUser);
 
+          if (freshUser.requiereCambioClave) {
+            router.push('/cambiar-clave');
+            return;
+          }
+
           if (requiredRoles && requiredRoles.length > 0) {
             const hasRole = requiredRoles.some((r) => freshUser.roles?.includes(r));
             if (!hasRole) {

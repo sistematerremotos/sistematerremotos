@@ -25,6 +25,21 @@ export default function AdminUsersPage() {
   const [acreditacion, setAcreditacion] = useState('');
   const [institucion, setInstitucion] = useState('Observatorio San Calixto');
 
+  // Formulario de creación de cuentas por el administrador
+  const [creando, setCreando] = useState(false);
+  const [nuevo, setNuevo] = useState({
+    nombre: '',
+    apellidos: '',
+    correo: '',
+    ci: '',
+    telefono: '',
+    rol: 'Ciudadano',
+    numeroAcreditacion: '',
+    institucionAcreditadora: 'Observatorio San Calixto',
+  });
+  const setNuevoCampo = (campo: string, valor: string) =>
+    setNuevo((n) => ({ ...n, [campo]: valor }));
+
   const loadData = async () => {
     try {
       const currentUser = getStoredUser();
@@ -52,6 +67,37 @@ export default function AdminUsersPage() {
   useEffect(() => {
     loadData();
   }, [search]);
+
+  const handleCrearCuenta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    try {
+      const res = await apiFetch('/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...nuevo,
+          numeroAcreditacion: nuevo.rol === 'Sismólogo' ? nuevo.numeroAcreditacion : undefined,
+          institucionAcreditadora:
+            nuevo.rol === 'Sismólogo' ? nuevo.institucionAcreditadora : undefined,
+        }),
+      });
+      setMsg({ text: res.mensaje, type: 'success' });
+      setNuevo({
+        nombre: '',
+        apellidos: '',
+        correo: '',
+        ci: '',
+        telefono: '',
+        rol: 'Ciudadano',
+        numeroAcreditacion: '',
+        institucionAcreditadora: 'Observatorio San Calixto',
+      });
+      setCreando(false);
+      loadData();
+    } catch (err: any) {
+      setMsg({ text: err.message, type: 'error' });
+    }
+  };
 
   const handleToggleStatus = async (user: any) => {
     setMsg(null);
@@ -135,6 +181,9 @@ export default function AdminUsersPage() {
               Habilitación, suspensión de cuentas, validación de matrículas y rol único por usuario.
             </p>
           </div>
+          <Button variant="accent" onClick={() => setCreando(!creando)}>
+            {creando ? 'Ocultar formulario' : 'Crear cuenta'}
+          </Button>
         </div>
 
         {msg && (
@@ -147,6 +196,95 @@ export default function AdminUsersPage() {
           >
             {msg.text}
           </div>
+        )}
+
+        {/* CREACIÓN DE CUENTAS POR EL ADMINISTRADOR */}
+        {creando && (
+          <Card
+            title="Crear nueva cuenta"
+            subtitle="La contraseña inicial será la CI; el usuario deberá cambiarla en su primer ingreso."
+          >
+            <form onSubmit={handleCrearCuenta} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Nombres *"
+                  value={nuevo.nombre}
+                  onChange={(e) => setNuevoCampo('nombre', e.target.value)}
+                  required
+                />
+                <Input
+                  label="Apellidos *"
+                  value={nuevo.apellidos}
+                  onChange={(e) => setNuevoCampo('apellidos', e.target.value)}
+                  required
+                />
+                <Input
+                  label="Correo Electrónico *"
+                  type="email"
+                  value={nuevo.correo}
+                  onChange={(e) => setNuevoCampo('correo', e.target.value)}
+                  required
+                />
+                <Input
+                  label="CI *"
+                  value={nuevo.ci}
+                  onChange={(e) => setNuevoCampo('ci', e.target.value)}
+                  required
+                />
+                <Input
+                  label="Teléfono"
+                  value={nuevo.telefono}
+                  onChange={(e) => setNuevoCampo('telefono', e.target.value)}
+                />
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5 text-zinc-900">
+                    Rol *
+                  </label>
+                  <select
+                    className="w-full min-h-[44px] px-4 py-2 bg-white border border-zinc-200 rounded-lg text-sm text-zinc-800 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15"
+                    value={nuevo.rol}
+                    onChange={(e) => setNuevoCampo('rol', e.target.value)}
+                  >
+                    <option value="Administrador">Administrador</option>
+                    <option value="Ciudadano">Ciudadano</option>
+                    <option value="Sismólogo">Sismólogo</option>
+                  </select>
+                </div>
+              </div>
+
+              {nuevo.rol === 'Sismólogo' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <Input
+                    label="Matrícula Oficial *"
+                    placeholder="Ej. SIS-LP-2026-089"
+                    value={nuevo.numeroAcreditacion}
+                    onChange={(e) => setNuevoCampo('numeroAcreditacion', e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Institución Acreditadora *"
+                    value={nuevo.institucionAcreditadora}
+                    onChange={(e) => setNuevoCampo('institucionAcreditadora', e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setCreando(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" variant="accent" className="flex-1">
+                  Crear cuenta
+                </Button>
+              </div>
+            </form>
+          </Card>
         )}
 
         {/* BANDEJA DE SOLICITUDES SISMOLÓGICAS PENDIENTES */}

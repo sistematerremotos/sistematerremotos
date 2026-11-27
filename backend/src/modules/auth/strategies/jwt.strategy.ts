@@ -44,6 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       apellidos: usuario.apellidos,
       correo: usuario.correo,
       roles: usuario.roles.map((r) => r.nombre),
+      requiereCambioClave: usuario.requiereCambioClave,
     };
   }
 }
