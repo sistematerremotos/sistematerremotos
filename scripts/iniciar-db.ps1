@@ -74,6 +74,22 @@ if ($dbExists -match "1") {
     Write-Host "[OK] Esquema y datos semilla insertados exitosamente." -ForegroundColor Green
 }
 
+$migracionesBase = @(
+    '04-migration-usuarios-ci.sql',
+    '07-migration-requiere-cambio-clave.sql',
+    '08-migration-recovery-token.sql',
+    '09-migration-reportes-danos.sql'
+)
+Write-Host "Aplicando migraciones base de usuarios y reportes..." -ForegroundColor Yellow
+foreach ($migracion in $migracionesBase) {
+    & $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\$migracion"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERROR] No se pudo aplicar $migracion." -ForegroundColor Red
+        exit 1
+    }
+}
+Write-Host "[OK] Migraciones base aplicadas." -ForegroundColor Green
+
 Write-Host "[3/3] Aplicando la migración aditiva de CU-03..." -ForegroundColor Yellow
 & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\05-sprint-3-cu03.sql"
 if ($LASTEXITCODE -ne 0) {
