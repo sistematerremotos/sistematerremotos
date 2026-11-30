@@ -6,6 +6,23 @@ import type { LatLngBoundsExpression } from 'leaflet';
 export type PublicSismo = { id: number; occurredAt: string; magnitude: number; magnitudeType: string; depthKm: number; latitude: number; longitude: number; location: string; municipality: { id: number; name: string } | null; macroDistrict: { id: number; name: string } | null; source: string; externalId: string | null; epicentralDistanceKm: number; urbanAreaDistanceKm: number | null; urbanAreaName: string | null; urbanAreaSource: string | null; urbanAreaOfficial: boolean };
 export type ReporteValidado = { idReporte: number; fechaReporte: string; latitud: number; longitud: number; macrodistrito: string; grado: number; numeroRomano: string; intensidad: string; comentario?: string };
 
+export const colorPorProfundidad = (profundidadKm: number) => {
+  if (profundidadKm <= 30) return '#059669';
+  if (profundidadKm <= 70) return '#ea580c';
+  return '#e11d48';
+};
+
+export const etiquetaProfundidad = (profundidadKm: number) => {
+  if (profundidadKm <= 30) return 'Superficial (0–30 km)';
+  if (profundidadKm <= 70) return 'Intermedia (31–70 km)';
+  return 'Profunda (>70 km)';
+};
+
+export const radioMetrosPorMagnitud = (magnitud: number) => {
+  const valorAcotado = Math.min(Math.max(magnitud, 1.5), 7.5);
+  return Math.round(200 * Math.pow(1.85, valorAcotado - 1.5));
+};
+
 function Bounds({ eventos }: { eventos: PublicSismo[] }) {
   const map = useMap();
   if (eventos.length) map.fitBounds(eventos.map((e) => [e.latitude, e.longitude]) as LatLngBoundsExpression, { padding: [24, 24], maxZoom: 10 });
