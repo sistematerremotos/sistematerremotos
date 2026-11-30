@@ -1,4 +1,9 @@
-﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+﻿param(
+    [int]$FrontendPort = 3000,
+    [int]$BackendPort = 3001
+)
+
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Host.UI.RawUI.WindowTitle = "SismoPaz - Consola Unificada del Sistema"
 
 Clear-Host
@@ -8,76 +13,46 @@ Write-Host "========================================================" -Foregroun
 Write-Host "Ejecutando por fases en una sola terminal...`n" -ForegroundColor Gray
 
 $root = Resolve-Path "$PSScriptRoot\.."
+$frontendPort = $FrontendPort
+$backendPort = $BackendPort
 
-# Detecta si node_modules está desactualizado respecto a package-lock.json
-function Test-DependenciesFresh([string]$projectDir) {
-    $lock = Join-Path $projectDir 'package-lock.json'
-    $installed = Join-Path $projectDir 'node_modules\.package-lock.json'
-    if (-not (Test-Path $lock)) { return $true }
-    if (-not (Test-Path $installed)) { return $false }
-    return ((Get-Item $installed).LastWriteTimeUtc -ge (Get-Item $lock).LastWriteTimeUtc)
+$env:Path = "C:\Program Files\nodejs;$env:Path"
+$nodePath = (Get-Command node -ErrorAction SilentlyContinue).Source
+if (-not $nodePath -and (Test-Path "C:\Program Files\nodejs\node.exe")) {
+    $nodePath = "C:\Program Files\nodejs\node.exe"
+}
+$npmPath = (Get-Command npm -ErrorAction SilentlyContinue).Source
+if (-not $npmPath -and (Test-Path "C:\Program Files\nodejs\npm.cmd")) {
+    $npmPath = "C:\Program Files\nodejs\npm.cmd"
+}
+$npxPath = (Get-Command npx -ErrorAction SilentlyContinue).Source
+if (-not $npxPath -and (Test-Path "C:\Program Files\nodejs\npx.cmd")) {
+    $npxPath = "C:\Program Files\nodejs\npx.cmd"
+}
+if (-not $nodePath -or -not $npmPath) {
+    Write-Host "[ERROR] Node.js no está disponible." -ForegroundColor Red
+    Write-Host "Instala Node.js LTS y vuelve a ejecutar el script." -ForegroundColor Red
+    pause
+    exit 1
 }
 
 # ==========================================
-# FASE 1: BASE DE DATOS POSTGRESQL
+# FASE 1: BASE DE DATOS Y CATÁLOGO CU-03
 # ==========================================
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 Write-Host "[FASE 1/3] VERIFICANDO BASE DE DATOS POSTGRESQL" -ForegroundColor Yellow
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 
-$psqlPath = "psql"
-if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
-    if (Test-Path "C:\Program Files\PostgreSQL\18\bin\psql.exe") {
-        $psqlPath = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
-    } elseif (Test-Path "C:\Program Files\PostgreSQL\17\bin\psql.exe") {
-        $psqlPath = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
-    } elseif (Test-Path "C:\Program Files\PostgreSQL\16\bin\psql.exe") {
-        $psqlPath = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
-    }
-}
+$dbSetup = Join-Path $PSScriptRoot 'iniciar-db.ps1'
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $dbSetup
+if ($LASTEXITCODE -ne 0) { throw 'Falló la preparación de PostgreSQL y del historial CU-03.' }
 
-$env:PGPASSWORD = "123456"
-$dbTest = & $psqlPath -U postgres -h localhost -p 5432 -t -A -c "SELECT 1;" 2>$null
-if ($dbTest -notmatch "1") {
-    Write-Host "[ERROR] PostgreSQL no está disponible en localhost:5432." -ForegroundColor Red
-    Write-Host "Inicia el servicio de PostgreSQL y vuelve a intentar." -ForegroundColor Red
-    pause
-    exit 1
-}
-Write-Host "[OK] Conexión con PostgreSQL establecida." -ForegroundColor Green
-
-$dbExists = & $psqlPath -U postgres -h localhost -p 5432 -t -A -c "SELECT 1 FROM pg_database WHERE datname='sismopaz_db';" 2>$null
-if ($dbExists -match "1") {
-    $tables = & $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -t -A -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public';" 2>$null
-    Write-Host "[OK] Base de datos 'sismopaz_db' detectada con $tables tablas relacionales." -ForegroundColor Green
-} else {
-    Write-Host "[AVISO] 'sismopaz_db' no existe. Creando base de datos..." -ForegroundColor Yellow
-    & $psqlPath -U postgres -h localhost -p 5432 -c "CREATE DATABASE sismopaz_db WITH ENCODING='UTF8';"
-    Write-Host "[OK] Base de datos creada. Ejecutando esquema y catálogos semilla..." -ForegroundColor Gray
-    & $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\02-schema.sql" | Out-Null
-    & $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\03-seed-data.sql" | Out-Null
-    Write-Host "[OK] Tablas y catálogos iniciales insertados con éxito." -ForegroundColor Green
-}
-
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\04-migration-usuarios-ci.sql" | Out-Null
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\07-migration-requiere-cambio-clave.sql" | Out-Null
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\08-migration-recovery-token.sql" | Out-Null
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\09-migration-reportes-danos.sql" | Out-Null
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\05-migration-mapa-sismos.sql" | Out-Null
-& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\06-seed-mapa-demo.sql" | Out-Null
-Write-Host "[OK] Migraciones y cartografía verificadas." -ForegroundColor Green
-
-# Liberar puertos 3000 y 3001 por si quedaron procesos previos
-$ports = @(3000, 3001)
-foreach ($p in $ports) {
-    $conns = Get-NetTCPConnection -LocalPort $p -ErrorAction SilentlyContinue
-    if ($conns) {
-        $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique
-        foreach ($pidToKill in $pids) {
-            if ($pidToKill -gt 0) {
-                Stop-Process -Id $pidToKill -Force -ErrorAction SilentlyContinue
-            }
-        }
+foreach ($port in @($frontendPort, $backendPort) | Select-Object -Unique) {
+    $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if ($listeners) {
+        $owners = ($listeners.OwningProcess | Sort-Object -Unique) -join ', '
+        Write-Host "[ERROR] El puerto $port ya está ocupado por PID $owners. Cierra esa instancia de SismoPaz y vuelve a iniciar." -ForegroundColor Red
+        exit 1
     }
 }
 
@@ -85,34 +60,29 @@ foreach ($p in $ports) {
 # FASE 2: BACKEND NESTJS
 # ==========================================
 Write-Host "`n--------------------------------------------------------" -ForegroundColor Yellow
-Write-Host "[FASE 2/3] INICIANDO BACKEND (NESTJS :3001)" -ForegroundColor Yellow
+Write-Host "[FASE 2/3] INICIANDO BACKEND (NESTJS :$backendPort)" -ForegroundColor Yellow
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 
-if (-not (Test-DependenciesFresh "$root\backend")) {
+if (-not (Test-Path "$root\backend\node_modules")) {
     Write-Host "[INFO] Instalando dependencias del backend..." -ForegroundColor Gray
-    $install = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm ci" -WorkingDirectory "$root\backend" -NoNewWindow -Wait -PassThru
-    if ($install.ExitCode -ne 0) {
-        Write-Host "[ERROR] npm ci falló en backend. Revisa la consola." -ForegroundColor Red
-        pause
-        exit 1
-    }
+    & $npmPath install --prefix "$root\backend"
+    if ($LASTEXITCODE -ne 0) { throw 'Falló npm install del backend.' }
 }
-Write-Host "[INFO] Compilando TypeScript del backend..." -ForegroundColor Gray
-$build = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npx tsc -p tsconfig.build.json" -WorkingDirectory "$root\backend" -NoNewWindow -Wait -PassThru
-if ($build.ExitCode -ne 0) {
-    Write-Host "[ERROR] La compilación del backend falló. No se iniciará el servidor." -ForegroundColor Red
-    pause
-    exit 1
-}
+Write-Host "[INFO] Compilando la versión actual del backend..." -ForegroundColor Gray
+Push-Location "$root\backend"
+try { & $npmPath run build; if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del backend.' } } finally { Pop-Location }
 
-Write-Host "[INICIANDO] Servidor Backend en puerto 3001..." -ForegroundColor Gray
-$backendProcess = Start-Process -FilePath "node" -ArgumentList "dist/main.js" -WorkingDirectory "$root\backend" -PassThru -NoNewWindow
+Write-Host "[INICIANDO] Servidor Backend en puerto $backendPort..." -ForegroundColor Gray
+$oldPort = $env:PORT
+$env:PORT = "$backendPort"
+$backendProcess = Start-Process -FilePath $nodePath -ArgumentList "dist/main.js" -WorkingDirectory "$root\backend" -PassThru -NoNewWindow
+if ($null -eq $oldPort) { Remove-Item Env:PORT -ErrorAction SilentlyContinue } else { $env:PORT = $oldPort }
 
-# Esperar a que el backend responda en puerto 3001
+# Esperar a que el backend responda en el puerto elegido
 $backendReady = $false
 for ($i = 0; $i -lt 15; $i++) {
     Start-Sleep -Milliseconds 800
-    $conn = Get-NetTCPConnection -LocalPort 3001 -ErrorAction SilentlyContinue
+    $conn = Get-NetTCPConnection -LocalPort $backendPort -ErrorAction SilentlyContinue
     if ($conn) {
         $backendReady = $true
         break
@@ -120,7 +90,7 @@ for ($i = 0; $i -lt 15; $i++) {
 }
 
 if ($backendReady) {
-    Write-Host "[OK] Backend activo y escuchando en http://localhost:3001" -ForegroundColor Green
+    Write-Host "[OK] Backend activo y escuchando en http://localhost:$backendPort" -ForegroundColor Green
 } else {
     Write-Host "[AVISO] El backend está iniciando..." -ForegroundColor Yellow
 }
@@ -129,27 +99,27 @@ if ($backendReady) {
 # FASE 3: FRONTEND NEXT.JS
 # ==========================================
 Write-Host "`n--------------------------------------------------------" -ForegroundColor Yellow
-Write-Host "[FASE 3/3] INICIANDO FRONTEND (NEXT.JS :3000)" -ForegroundColor Yellow
+Write-Host "[FASE 3/3] INICIANDO FRONTEND (NEXT.JS :$frontendPort)" -ForegroundColor Yellow
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 
-if (-not (Test-DependenciesFresh "$root\frontend")) {
+if (-not (Test-Path "$root\frontend\node_modules")) {
     Write-Host "[INFO] Instalando dependencias del frontend..." -ForegroundColor Gray
-    $install = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm ci" -WorkingDirectory "$root\frontend" -NoNewWindow -Wait -PassThru
-    if ($install.ExitCode -ne 0) {
-        Write-Host "[ERROR] npm ci falló en frontend. Revisa la consola." -ForegroundColor Red
-        pause
-        exit 1
-    }
+    & $npmPath install --prefix "$root\frontend"
+    if ($LASTEXITCODE -ne 0) { throw 'Falló npm install del frontend.' }
 }
 
-Write-Host "[INICIANDO] Servidor Web en puerto 3000 (Modo Desarrollo)..." -ForegroundColor Gray
-$frontendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm run dev" -WorkingDirectory "$root\frontend" -PassThru -NoNewWindow
+Write-Host "[INICIANDO] Servidor Web en puerto $frontendPort (Modo Desarrollo)..." -ForegroundColor Gray
+$nextCli = Join-Path $root 'frontend\node_modules\next\dist\bin\next'
+$oldApiUrl = $env:NEXT_PUBLIC_API_URL
+$env:NEXT_PUBLIC_API_URL = "http://localhost:$backendPort/api"
+$frontendProcess = Start-Process -FilePath $nodePath -ArgumentList ('"{0}" dev -p {1}' -f $nextCli, $frontendPort) -WorkingDirectory "$root\frontend" -PassThru -WindowStyle Hidden
+if ($null -eq $oldApiUrl) { Remove-Item Env:NEXT_PUBLIC_API_URL -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_API_URL = $oldApiUrl }
 
-# Esperar a que el frontend responda en puerto 3000
+# Esperar a que el frontend responda en el puerto elegido
 $frontendReady = $false
 for ($i = 0; $i -lt 20; $i++) {
     Start-Sleep -Milliseconds 800
-    $conn = Get-NetTCPConnection -LocalPort 3000 -ErrorAction SilentlyContinue
+    $conn = Get-NetTCPConnection -LocalPort $frontendPort -ErrorAction SilentlyContinue
     if ($conn) {
         $frontendReady = $true
         break
@@ -157,7 +127,7 @@ for ($i = 0; $i -lt 20; $i++) {
 }
 
 if ($frontendReady) {
-    Write-Host "[OK] Frontend activo y escuchando en http://localhost:3000" -ForegroundColor Green
+    Write-Host "[OK] Frontend activo y escuchando en http://localhost:$frontendPort" -ForegroundColor Green
 } else {
     Write-Host "[AVISO] El frontend está iniciando..." -ForegroundColor Yellow
 }
@@ -168,16 +138,15 @@ if ($frontendReady) {
 Write-Host "`n========================================================" -ForegroundColor Cyan
 Write-Host "     ¡TODO EL SISTEMA ESTÁ CORRIENDO EN ESTA TERMINAL!   " -ForegroundColor Green
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "  • Frontend Web:      http://localhost:3000" -ForegroundColor White
-Write-Host "  • Backend API REST:  http://localhost:3001/api" -ForegroundColor White
+Write-Host "  • Frontend Web:      http://localhost:$frontendPort" -ForegroundColor White
+Write-Host "  • Backend API REST:  http://localhost:$backendPort/api" -ForegroundColor White
 Write-Host "  • Base de Datos:     PostgreSQL (sismopaz_db)" -ForegroundColor White
 Write-Host "--------------------------------------------------------" -ForegroundColor Cyan
-Write-Host "  • Login Admin:      admin@sismopaz.bo / Admin2026!" -ForegroundColor Gray
-Write-Host "  • Login Sismólogo:  sismologo@sismopaz.bo / Sismologo2026!" -ForegroundColor Gray
+Write-Host "  • Credenciales de demostración: consulta README.md (cuentas CU-03)." -ForegroundColor Gray
 Write-Host "========================================================`n" -ForegroundColor Cyan
 
-Write-Host "Abriendo http://localhost:3000 en tu navegador predeterminado..." -ForegroundColor Gray
-Start-Process "http://localhost:3000"
+Write-Host "Abriendo http://localhost:$frontendPort en tu navegador predeterminado..." -ForegroundColor Gray
+Start-Process "http://localhost:$frontendPort"
 
 Write-Host "`n[CONTROL] Presiona 'Q' o Ctrl+C en esta terminal para detener todos los servidores y salir.`n" -ForegroundColor Yellow
 
@@ -199,23 +168,10 @@ try {
     }
 } finally {
     Write-Host "`nCerrando Backend (PID $($backendProcess.Id))..." -ForegroundColor Gray
-    & taskkill /PID $backendProcess.Id /T /F 2>$null | Out-Null
+    Stop-Process -Id $backendProcess.Id -Force -ErrorAction SilentlyContinue
 
     Write-Host "Cerrando Frontend (PID $($frontendProcess.Id))..." -ForegroundColor Gray
-    & taskkill /PID $frontendProcess.Id /T /F 2>$null | Out-Null
+    Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue
 
-    # Asegurar liberación de puertos 3000 y 3001
-    foreach ($p in $ports) {
-        $conns = Get-NetTCPConnection -LocalPort $p -ErrorAction SilentlyContinue
-        if ($conns) {
-            $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique
-            foreach ($pidToKill in $pids) {
-                if ($pidToKill -gt 0) {
-                    Stop-Process -Id $pidToKill -Force -ErrorAction SilentlyContinue
-                }
-            }
-        }
-    }
-
-    Write-Host "`n[OK] Todos los servicios detenidos y puertos 3000 y 3001 liberados.`n" -ForegroundColor Green
+    Write-Host "`n[OK] Procesos de SismoPaz solicitados para detener.`n" -ForegroundColor Green
 }

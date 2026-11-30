@@ -65,7 +65,8 @@ export class SubscriptionsService {
       throw new NotFoundException('Suscripción no encontrada');
     }
 
-    await this.suscripcionRepo.remove(sub);
-    return { mensaje: 'Suscripción eliminada correctamente' };
+    sub.activa = false;
+    await this.suscripcionRepo.save(sub);
+    return { mensaje: 'Suscripción desactivada correctamente' };
   }
 }

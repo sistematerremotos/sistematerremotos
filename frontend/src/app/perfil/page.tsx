@@ -159,13 +159,23 @@ export default function ProfilePage() {
     }
   };
 
+  const handleReactivateSubscription = async (idMacrodistrito: number) => {
+    setMsg(null);
+    try {
+      await apiFetch('/users/subscriptions', { method: 'POST', body: JSON.stringify({ idMacrodistrito }) });
+      await loadData();
+      setMsg({ text: 'Suscripción zonal activada', type: 'success' });
+    } catch (err: any) { setMsg({ text: err.message, type: 'error' }); }
+  };
+
   if (loading) {
     return <div className="p-8 text-center text-zinc-500">Cargando datos del perfil...</div>;
   }
 
   const isSismologo = profile?.roles?.includes('Sismólogo');
   const isAdmin = profile?.roles?.includes('Administrador');
-  const isCiudadano = !isSismologo && !isAdmin;
+  const isOperator = profile?.roles?.includes('Operador de eventos sísmicos');
+  const isCiudadano = !isSismologo && !isAdmin && !isOperator;
   const solicitudPendiente = profile?.perfilSismologo?.estadoSolicitud === 'PENDIENTE';
 
   return (
@@ -465,15 +475,10 @@ export default function ProfilePage() {
                       Macrodistrito {s.macrodistrito || `ID #${s.idMacrodistrito}`}
                     </strong>
                     <span className="text-xs text-zinc-500">
-                      Suscrito el {new Date(s.fechaSuscripcion).toLocaleDateString()}
+                      {s.activa ? 'Activa' : 'Pausada'} · desde {new Date(s.fechaSuscripcion).toLocaleDateString()}
                     </span>
                   </div>
-                  <button
-                    onClick={() => handleRemoveSubscription(s.idSuscripcion)}
-                    className="text-xs font-semibold text-rose-600 hover:text-rose-800 px-3 py-1.5 rounded hover:bg-rose-50"
-                  >
-                    Eliminar
-                  </button>
+                  {s.activa ? <button onClick={() => handleRemoveSubscription(s.idSuscripcion)} className="text-xs font-semibold text-zinc-700 px-3 py-1.5 rounded hover:bg-zinc-100">Desactivar</button> : <button onClick={() => handleReactivateSubscription(s.idMacrodistrito)} className="text-xs font-semibold text-orange-700 px-3 py-1.5 rounded hover:bg-orange-50">Reactivar</button>}
                 </div>
               ))}
             </div>

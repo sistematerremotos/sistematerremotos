@@ -51,14 +51,14 @@ if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
     }
 }
 
-$env:PGPASSWORD = "123456"
+$env:PGPASSWORD = "123"
 try {
     $pgVersion = & $psqlPath -U postgres -h localhost -p 5432 -t -A -c "SELECT version();" 2>$null
     if ($pgVersion) {
         $shortVer = ($pgVersion -split " ")[0..1] -join " "
         Log-Check "Conexión PostgreSQL" $true "Conectado a localhost:5432 ($shortVer)"
     } else {
-        Log-Check "Conexión PostgreSQL" $false "No se pudo autenticar usuario postgres / 123456"
+        Log-Check "Conexión PostgreSQL" $false "No se pudo autenticar usuario postgres / 123"
     }
 } catch {
     Log-Check "Conexión PostgreSQL" $false "Error al invocar psql"

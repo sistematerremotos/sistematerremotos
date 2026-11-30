@@ -105,7 +105,7 @@ sismopaz/
 
 ### Requisitos Previos
 - **Node.js** v18+ y npm ([descargar aquí](https://nodejs.org/))
-- **PostgreSQL** 16, 17 o 18 en ejecución (usuario: `postgres`, contraseña: `123456`)
+- **PostgreSQL** 16, 17 o 18 en ejecución (usuario: `postgres`, contraseña: `123`)
 
 ### Opción A: Inicio Rápido (Recomendado)
 1. Clona el repositorio:
@@ -150,9 +150,10 @@ La aplicación web estará disponible en: **http://localhost:3000**
 
 | Rol | Correo | Contraseña | Capacidades |
 |---|---|---|---|
-| **Administrador** | `admin@sismopaz.bo` | `Admin2026!` | Habilitar/suspender cuentas, asignar rol Sismólogo con matrícula técnica |
-| **Sismólogo** | `sismologo@sismopaz.bo` | `Sismologo2026!` | Personal técnico acreditado (Observatorio San Calixto - SIS-LP-2026-001) |
-| **Ciudadano** | `ciudadano@sismopaz.bo` | `Ciudadano2026!` | Perfil, suscripción a macrodistritos (Cotahuma, Sur) |
+| **Administrador** | `admin@sismopaz.bo` | `Admin123!` | Habilitar/suspender cuentas, asignar rol Sismólogo y publicar alertas |
+| **Sismólogo** | `sismologo@sismopaz.bo` | `Sismologo123!` | Revisar reportes ciudadanos, publicar alertas |
+| **Ciudadano** | `ciudadano@sismopaz.bo` | `Ciudadano123!` | Perfil, zonas, notificaciones y reportes de percepción |
+| **Operador de eventos** | `operador@sismopaz.bo` | `Operador123!` | Publicar alertas con cobertura territorial |
 
 ---
 
@@ -161,3 +162,9 @@ La aplicación web estará disponible en: **http://localhost:3000**
 - **Restricción Crítica:** El color rojo (`bg-rose-600`) está estrictamente restringido a alertas sísmicas severas, epicentros y acciones destructivas irreversibles.
 - **Área táctil:** Botones e inputs con `min-h-[44px]` (RNF02).
 - **Inputs:** Focus ring naranja (`focus:ring-orange-500/15`).
+
+## Sprint 3 — CU-03 Prevención y eventos
+
+El alcance, los pasos de instalación, el manual por perfil, la API, los criterios cubiertos y el procedimiento de copia y recuperación están en [`docs/PLAN_Y_MANUAL_CU03.md`](docs/PLAN_Y_MANUAL_CU03.md). La migración `database/05-sprint-3-cu03.sql` y el catálogo OSC de 4.737 eventos en [`database/sismology-osc.csv`](database/sismology-osc.csv) se aplican/importan al ejecutar `database/iniciar-db.bat`.
+
+Las credenciales anteriores son solo para demostración local. Cámbialas antes de utilizar datos reales.
