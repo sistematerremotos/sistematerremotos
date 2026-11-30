@@ -16,6 +16,7 @@ import { PerfilSismologo } from './modules/users/entities/perfil-sismologo.entit
 import { SesionUsuario } from './modules/users/entities/sesion-usuario.entity';
 import { Macrodistrito } from './modules/subscriptions/entities/macrodistrito.entity';
 import { SuscripcionAlerta } from './modules/subscriptions/entities/suscripcion-alerta.entity';
+import { EstadisticasModule } from './modules/estadisticas/estadisticas.module';
 
 dotenv.config();
 
@@ -55,6 +56,7 @@ dotenv.config();
     SismosModule,
     ReportesModule,
     PrevencionModule,
+    EstadisticasModule,
   ],
   controllers: [AppController],
 })
