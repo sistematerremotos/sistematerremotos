@@ -57,7 +57,8 @@ async function bootstrap() {
       logger.log(`✓ Administrador inicial creado: ${adminEmail}`);
     }
   } catch (err) {
-    logger.warn(`No se pudo verificar el usuario administrador inicial: ${err.message}`);
+    const mensaje = err instanceof Error ? err.message : String(err);
+    logger.warn(`No se pudo verificar el usuario administrador inicial: ${mensaje}`);
   }
 
   const port = process.env.PORT || 3001;
