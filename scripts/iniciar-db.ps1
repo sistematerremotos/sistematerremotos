@@ -128,6 +128,13 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] No se pudo cargar el catálogo académico." -ForegroundColor Red
     exit 1
 }
+
+Write-Host "Aplicando Sprint 2: puntos de evacuacion..." -ForegroundColor Cyan
+& $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\14-sprint-2-puntos-evacuacion.sql"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Error aplicando puntos de evacuacion." -ForegroundColor Red
+    exit 1
+}
 Write-Host "[OK] Catálogo académico disponible para las consultas y el mapa." -ForegroundColor Green
 
 Write-Host "`n========================================================" -ForegroundColor Cyan

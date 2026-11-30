@@ -89,6 +89,7 @@ switch ($opcion) {
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\11-migration-clasificacion-geografica.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la clasificación geográfica.' }
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\13-reemplazo-catalogo-demostracion.sql"
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\14-sprint-2-puntos-evacuacion.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la carga del catálogo académico.' }
         Write-Host "[OK] Semilla, CU-03 y catálogo académico recargados." -ForegroundColor Green
     }
@@ -129,6 +130,7 @@ switch ($opcion) {
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\11-migration-clasificacion-geografica.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la clasificación geográfica.' }
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\13-reemplazo-catalogo-demostracion.sql"
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\14-sprint-2-puntos-evacuacion.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la carga del catálogo académico.' }
 
         Write-Host "[OK] Base de datos recreada completamente desde cero." -ForegroundColor Green

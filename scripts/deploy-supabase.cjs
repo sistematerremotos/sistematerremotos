@@ -34,6 +34,7 @@ const migrations = [
   '11-migration-clasificacion-geografica.sql',
   '12-migration-seguridad-supabase.sql',
   '13-reemplazo-catalogo-demostracion.sql',
+  '14-sprint-2-puntos-evacuacion.sql',
 ];
 
 function dbClient() {

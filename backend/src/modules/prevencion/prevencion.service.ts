@@ -25,6 +25,7 @@ export class PrevencionService {
   alertasPublicas() {
     return this.db.query(`
       SELECT a.id_alerta AS "idAlerta", a.mensaje, a.cobertura_global AS "coberturaGlobal",
+             a.titulo,
              a.fecha_emision AS "fechaEmision", n.id_nivel_alerta AS "idNivelAlerta",
              n.nombre AS nivel, e.nombre AS estado,
              a.id_sismo AS "idSismo", s.magnitud::float AS magnitud,
@@ -43,6 +44,7 @@ export class PrevencionService {
   puntosEvacuacion() {
     return this.db.query(`
       SELECT p.id_punto_evac AS "idPunto", p.nombre, p.direccion,
+             p.descripcion,
              p.latitud::float AS latitud, p.longitud::float AS longitud,
              p.capacidad_estimada AS capacidad, m.nombre AS macrodistrito,
              e.nombre AS estado
@@ -54,6 +56,28 @@ export class PrevencionService {
     `);
   }
   nivelesAlerta() { return this.db.query('SELECT id_nivel_alerta AS "idNivelAlerta", nombre FROM niveles_alerta ORDER BY id_nivel_alerta'); }
+  puntosAdmin() {
+    return this.db.query(`SELECT p.id_punto_evac AS "idPunto", p.nombre, p.direccion, p.descripcion,
+      p.latitud::float AS latitud, p.longitud::float AS longitud, p.capacidad_estimada AS capacidad,
+      p.activo, p.id_macrodistrito AS "idMacrodistrito", m.nombre AS macrodistrito, e.nombre AS estado
+      FROM puntos_evac p JOIN macrodistritos m USING(id_macrodistrito)
+      JOIN estados_punto_evac e USING(id_estado_punto) ORDER BY p.nombre`);
+  }
+  async guardarPunto(uid:number,d:any) {
+    const [r] = await this.db.query(`INSERT INTO puntos_evac
+      (id_macrodistrito,id_estado_punto,id_usuario_registro,nombre,direccion,descripcion,latitud,longitud,capacidad_estimada,activo)
+      VALUES($1,(SELECT id_estado_punto FROM estados_punto_evac WHERE nombre='Disponible'),$2,$3,$4,$5,$6,$7,$8,COALESCE($9,true))
+      RETURNING id_punto_evac AS "idPunto"`, [d.idMacrodistrito,uid,d.nombre,d.direccion||null,d.descripcion||null,d.latitud,d.longitud,d.capacidad??null,d.activo]);
+    return r;
+  }
+  async actualizarPunto(id:number,d:any) {
+    const r = await this.db.query(`UPDATE puntos_evac SET nombre=COALESCE($1,nombre),direccion=COALESCE($2,direccion),
+      descripcion=COALESCE($3,descripcion),id_macrodistrito=COALESCE($4,id_macrodistrito),latitud=COALESCE($5,latitud),
+      longitud=COALESCE($6,longitud),capacidad_estimada=COALESCE($7,capacidad_estimada),activo=COALESCE($8,activo),fecha_actualizacion=NOW()
+      WHERE id_punto_evac=$9 RETURNING id_punto_evac AS "idPunto"`, [d.nombre,d.direccion,d.descripcion,d.idMacrodistrito,d.latitud,d.longitud,d.capacidad,d.activo,id]);
+    if(!r.length) throw new NotFoundException('Punto de evacuación no encontrado');
+    return r[0];
+  }
   contenidosAdmin() { return Promise.all([this.db.query('SELECT g.id_guia AS id, g.id_fase AS "idFase", g.titulo, g.contenido, g.activa, f.nombre AS fase FROM guias_prevencion g JOIN fases_prevencion f USING(id_fase) ORDER BY f.orden,g.id_guia'), this.db.query('SELECT id_entidad AS id, nombre, area_soporte AS "areaSoporte", telefono, activa FROM entidades_emergencia ORDER BY nombre')]).then(([guias,contactos])=>({guias,contactos})); }
   async guardarContenido(uid:number,d:any) {
     if (d.idContacto || d.nombre !== undefined) {
@@ -116,7 +140,7 @@ export class PrevencionService {
         const found = await manager.query('SELECT COUNT(DISTINCT id_macrodistrito)::int AS total FROM macrodistritos WHERE id_macrodistrito=ANY($1::int[])', [d.macrodistritos]);
         if (found[0].total !== [...new Set(d.macrodistritos)].length) throw new BadRequestException('Uno o más macrodistritos no existen');
       }
-      const created = await manager.query('INSERT INTO alertas (id_sismo,id_nivel_alerta,id_estado_alerta,id_usuario_emisor,mensaje,cobertura_global) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id_alerta AS id', [d.idSismo ?? null,level[0].id_nivel_alerta,state[0].id_estado_alerta,uid,d.mensaje,d.coberturaGlobal ?? false]);
+      const created = await manager.query('INSERT INTO alertas (id_sismo,id_nivel_alerta,id_estado_alerta,id_usuario_emisor,titulo,mensaje,cobertura_global) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id_alerta AS id', [d.idSismo ?? null,level[0].id_nivel_alerta,state[0].id_estado_alerta,uid,d.titulo||null,d.mensaje,d.coberturaGlobal ?? false]);
       const alertId = created[0].id;
       for (const macroId of d.coberturaGlobal ? [] : [...new Set(d.macrodistritos)]) await manager.query('INSERT INTO alertas_macrodistritos (id_alerta,id_macrodistrito) VALUES ($1,$2)', [alertId,macroId]);
       await manager.query(`INSERT INTO notificaciones (id_usuario,id_alerta,mensaje) SELECT DISTINCT s.id_usuario,$1,$2 FROM suscripciones_alerta s WHERE s.activa=true AND ($3::boolean OR s.id_macrodistrito=ANY($4::int[])) ON CONFLICT DO NOTHING`, [alertId,d.mensaje,d.coberturaGlobal ?? false,d.macrodistritos ?? []]);

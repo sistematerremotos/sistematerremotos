@@ -32,6 +32,15 @@ export class PublicSismosService {
     return this.presentar(evento, await this.areaUrbana());
   }
 
+  async activo() {
+    const evento = await this.consultaPublicada()
+      .orderBy('sismo.fechaHoraUtc', 'DESC')
+      .take(1)
+      .getOne();
+    if (!evento) return null;
+    return this.presentar(evento, await this.areaUrbana());
+  }
+
   async resumenDashboard() {
     const area = await this.areaUrbana();
     const ultimo = await this.consultaPublicada()

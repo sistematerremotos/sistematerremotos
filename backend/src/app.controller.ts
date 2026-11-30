@@ -213,6 +213,12 @@ export class AppController {
             acceso: 'Público',
             descripcion: 'Resumen del último sismo, sismo más grave y estadísticas del último mes',
           },
+          {
+            metodo: 'GET',
+            ruta: '/api/public/sismos/activo',
+            acceso: 'Público',
+            descripcion: 'Devuelve el último evento publicado para el sondeo del modo de emergencia',
+          },
         ],
         alertas_y_evacuacion: [
           {
@@ -232,6 +238,12 @@ export class AppController {
             ruta: '/api/prevencion/alertas',
             acceso: 'Sismólogo',
             descripcion: 'Emite una alerta y notifica a los ciudadanos suscritos',
+          },
+          {
+            metodo: 'POST/PATCH',
+            ruta: '/api/prevencion/admin/puntos-evacuacion',
+            acceso: 'Administrador',
+            descripcion: 'Registra y actualiza puntos de evacuación georreferenciados',
           },
         ],
         reportes_ciudadanos: [

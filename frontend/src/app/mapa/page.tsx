@@ -21,6 +21,8 @@ export default function MapaPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [filtros, setFiltros] = useState({ ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
+  const [eventoActivo, setEventoActivo] = useState<PublicSismo | null>(null);
+  const [emergencia, setEmergencia] = useState(false);
 
   async function cargar(pagina = 1, limpiar = false) {
     setCargando(true); setError('');
@@ -40,6 +42,34 @@ export default function MapaPage() {
     // La carga inicial debe ejecutarse una sola vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const consultarActivo = async () => {
+      try {
+        const activo = await apiFetch<PublicSismo | null>('/public/sismos/activo');
+        if (activo && (!eventoActivo || activo.id !== eventoActivo.id)) {
+          setEventoActivo(activo);
+          setEmergencia(true);
+        }
+      } catch {
+        // El catálogo continúa disponible si el sondeo periódico falla.
+      }
+    };
+    const temporizador = window.setInterval(consultarActivo, 10000);
+    return () => window.clearInterval(temporizador);
+  }, [eventoActivo]);
+
+  const alternarSimulador = () => {
+    if (!emergencia) {
+      const sismoDemo = catalogo.eventos[0] || catalogo.mapaEventos[0];
+      if (sismoDemo) {
+        setEventoActivo(sismoDemo);
+        setEmergencia(true);
+      }
+    } else {
+      setEmergencia(false);
+    }
+  };
 
   const recientes = useMemo(() => catalogo.mapaEventos.filter((e) => Date.now() - new Date(e.occurredAt).getTime() <= 30 * 86400000).length, [catalogo]);
   const reportesVisibles = useMemo(() => {
@@ -70,7 +100,8 @@ export default function MapaPage() {
   const campo = (clave: keyof typeof filtros, valor: string) => setFiltros({ ...filtros, [clave]: valor });
 
   return <div className="space-y-6">
-    <header><h1 className="text-2xl font-bold text-zinc-900">Mapa y catálogo de sismos</h1><p className="text-sm text-zinc-500">Eventos verificados y publicados · WGS 84 (EPSG:4326) · Hora local BOT (UTC−4)</p></header>
+    <header className="flex flex-col gap-4 border-b border-zinc-200 pb-4 sm:flex-row sm:items-center sm:justify-between"><div><h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">Mapeo de Sismos y Riesgo Geográfico</h1><p className="mt-1 text-sm text-zinc-600">Catálogo oficial verificado del Municipio de La Paz · Datum WGS 84 (EPSG:4326) · Horarios UTC y BOT (UTC−4)</p></div><button type="button" onClick={alternarSimulador} title="Activar o desactivar simulación de sismo en tiempo real para demostración docente" className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold shadow-sm transition-all ${emergencia ? 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50'}`}>{emergencia ? '🔴 Desactivar Emergencia' : '🚨 Simular Sismo Tiempo Real'}</button></header>
+    {emergencia && eventoActivo && <div className="flex flex-col items-start justify-between gap-4 rounded-lg bg-rose-600 p-5 text-white shadow-md md:flex-row md:items-center"><div className="flex items-start gap-3"><span className="text-2xl leading-none">🚨</span><div><div className="flex flex-wrap items-center gap-2"><span className="rounded bg-white/20 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider">Modo Emergencia Activo (RF3.02)</span><span className="text-xs text-rose-200">Encuadre zonal automático</span></div><strong className="mt-1 block text-lg font-bold">Sismo detectado en {eventoActivo.location}</strong><p className="mt-0.5 text-sm text-white/90">Magnitud <strong>M {eventoActivo.magnitude.toFixed(1)} {eventoActivo.magnitudeType}</strong> · Profundidad {eventoActivo.depthKm.toFixed(1)} km · Hora Local: {fechaBot(eventoActivo.occurredAt)} BOT</p></div></div><Link href={`/mapa/${eventoActivo.id}`} className="flex min-h-11 items-center rounded-lg bg-white px-4 text-sm font-bold text-rose-700">Ficha Técnica del Evento →</Link></div>}
     <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
       <aside className="space-y-5">
         <form onSubmit={enviar} className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
@@ -92,8 +123,8 @@ export default function MapaPage() {
       </aside>
       <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
         {error && <div className="bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
-        <div className="relative">{cargando && <div className="absolute right-3 top-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow">Actualizando…</div>}<SeismicMap eventos={catalogo.mapaEventos} reportes={reportesVisibles} onSelect={setSeleccion} /></div>
-        <div className="flex flex-wrap gap-4 border-t p-3 text-xs"><span className="text-emerald-600">● Sismo &lt; 3</span><span className="text-yellow-600">● Sismo 3–3.9</span><span className="text-orange-600">● Sismo 4–4.9</span><span className="text-rose-600">● Sismo ≥ 5</span><span className="text-blue-600">● Reporte ciudadano validado</span></div>
+        {emergencia && eventoActivo && <div className="bg-rose-600 px-4 py-2 text-xs font-bold text-white">Visor en Modo Alerta: proyectando ÚNICAMENTE el sismo activo en tiempo real</div>}
+        <div className="relative">{cargando && <div className="absolute right-3 top-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow">Actualizando…</div>}<SeismicMap eventos={catalogo.mapaEventos} reportes={reportesVisibles} eventoActivo={emergencia ? eventoActivo : null} onSelect={setSeleccion} /></div>
       </section>
     </div>
     <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">

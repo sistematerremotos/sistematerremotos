@@ -44,11 +44,22 @@ class RevisarDto {
   @IsOptional() @IsString() @MaxLength(500) observacion?: string;
 }
 class AlertaDto {
+  @IsOptional() @IsString() @MaxLength(200) titulo?: string;
   @IsString() @IsNotEmpty() @MinLength(5) @MaxLength(2000) mensaje: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) idSismo?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) idNivelAlerta?: number;
   @IsOptional() @IsArray() @ArrayUnique() @Type(() => Number) @IsInt({ each: true }) @Min(1, { each: true }) macrodistritos?: number[];
   @IsOptional() @IsBoolean() coberturaGlobal?: boolean;
+}
+class PuntoEvacuacionDto {
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) nombre?: string;
+  @IsOptional() @IsString() @MaxLength(255) direccion?: string;
+  @IsOptional() @IsString() @MaxLength(500) descripcion?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) idMacrodistrito?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) latitud?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) longitud?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) capacidad?: number;
+  @IsOptional() @IsBoolean() activo?: boolean;
 }
 
 @Controller('api')
@@ -61,6 +72,9 @@ export class PrevencionController {
   @Get('prevencion/alertas') alertas() { return this.service.alertasPublicas(); }
   @Get('prevencion/puntos-evacuacion') puntosEvacuacion() { return this.service.puntosEvacuacion(); }
   @Get('prevencion/niveles-alerta') nivelesAlerta() { return this.service.nivelesAlerta(); }
+  @Get('prevencion/admin/puntos-evacuacion') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) puntosAdmin() { return this.service.puntosAdmin(); }
+  @Post('prevencion/admin/puntos-evacuacion') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) guardarPunto(@CurrentUser('idUsuario') uid: number, @Body() dto: PuntoEvacuacionDto) { return this.service.guardarPunto(uid, dto); }
+  @Patch('prevencion/admin/puntos-evacuacion/:id') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) actualizarPunto(@Param('id', ParseIntPipe) id: number, @Body() dto: PuntoEvacuacionDto) { return this.service.actualizarPunto(id, dto); }
   @Get('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) contenidosAdmin() { return this.service.contenidosAdmin(); }
   @Post('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) guardarContenido(@CurrentUser('idUsuario') uid: number, @Body() dto: ContenidoDto) { return this.service.guardarContenido(uid, dto); }
   @Patch('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) actualizarContenido(@Body() dto: ContenidoDto) { return this.service.actualizarContenido(dto); }

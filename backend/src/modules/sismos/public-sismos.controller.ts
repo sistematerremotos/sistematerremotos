@@ -16,6 +16,11 @@ export class PublicSismosController {
     return this.service.resumenDashboard();
   }
 
+  @Get('activo')
+  activo() {
+    return this.service.activo();
+  }
+
   @Get('ubicaciones')
   ubicaciones() {
     return this.service.ubicaciones();
