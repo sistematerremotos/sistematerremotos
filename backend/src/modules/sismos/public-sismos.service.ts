@@ -135,8 +135,8 @@ export class PublicSismosService {
   }
 
   async territorios() {
-    const municipios = await this.dataSource.query(`SELECT id_municipio AS "idMunicipio", nombre, departamento FROM municipios WHERE nombre='La Paz' AND departamento='La Paz' ORDER BY nombre`);
-    const macrodistritos = await this.dataSource.query(`SELECT md.id_macrodistrito AS "idMacrodistrito", md.id_municipio AS "idMunicipio", md.nombre FROM macrodistritos md INNER JOIN municipios mu ON mu.id_municipio=md.id_municipio WHERE mu.nombre='La Paz' AND mu.departamento='La Paz' ORDER BY md.nombre`);
+    const municipios = await this.dataSource.query(`SELECT id_municipio AS "idMunicipio", nombre, departamento FROM municipios WHERE departamento='La Paz' ORDER BY nombre`);
+    const macrodistritos = await this.dataSource.query(`SELECT md.id_macrodistrito AS "idMacrodistrito", md.id_municipio AS "idMunicipio", md.nombre FROM macrodistritos md INNER JOIN municipios mu ON mu.id_municipio=md.id_municipio WHERE mu.departamento='La Paz' ORDER BY md.nombre`);
     return { municipios, macrodistritos };
   }
 

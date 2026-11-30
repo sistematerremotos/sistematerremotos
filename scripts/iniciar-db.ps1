@@ -122,13 +122,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "[OK] Catálogo priorizado para Bolivia." -ForegroundColor Green
 
-Write-Host "[5/5] Importando el catálogo histórico del Observatorio San Calixto..." -ForegroundColor Yellow
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot (Resolve-Path "$PSScriptRoot\..").Path
+Write-Host "[5/5] Cargando catálogo académico por municipio..." -ForegroundColor Yellow
+& $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\13-reemplazo-catalogo-demostracion.sql"
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[ERROR] No se pudo importar el catálogo histórico." -ForegroundColor Red
+    Write-Host "[ERROR] No se pudo cargar el catálogo académico." -ForegroundColor Red
     exit 1
 }
-Write-Host "[OK] Catálogo sísmico disponible para las consultas del historial." -ForegroundColor Green
+Write-Host "[OK] Catálogo académico disponible para las consultas y el mapa." -ForegroundColor Green
 
 Write-Host "`n========================================================" -ForegroundColor Cyan
 Write-Host "   BASE DE DATOS LISTA Y VERIFICADA" -ForegroundColor Green

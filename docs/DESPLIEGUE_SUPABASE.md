@@ -27,7 +27,7 @@ El despliegue:
 
 1. Registra y aplica en orden los SQL de `database/`.
 2. Rechaza una base con tablas preexistentes sin historial para evitar sobrescrituras.
-3. Importa idempotentemente `database/sismology-osc.csv`.
+3. Carga el catálogo académico definido en la migración 13. El CSV OSC queda como respaldo y solo se importa manualmente con `--import`.
 4. Crea el bucket privado `informes`, limitado a PDF, CSV y XLSX de hasta 10 MB.
 5. Habilita RLS y retira a `anon`/`authenticated` el acceso directo a las tablas; todo el tráfico pasa por NestJS.
 

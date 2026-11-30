@@ -20,11 +20,11 @@ export default function MapaPage() {
   const [reportes, setReportes] = useState<ReporteValidado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const [filtros, setFiltros] = useState({ ubicacion: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
+  const [filtros, setFiltros] = useState({ ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
 
   async function cargar(pagina = 1, limpiar = false) {
     setCargando(true); setError('');
-    const valores = limpiar ? { ubicacion: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' } : filtros;
+    const valores = limpiar ? { ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' } : filtros;
     if (limpiar) setFiltros(valores);
     const params = new URLSearchParams({ pagina: String(pagina), limite: '10' });
     Object.entries(valores).forEach(([k, v]) => v && params.set(k, v));
@@ -51,19 +51,21 @@ export default function MapaPage() {
       (x) => String(x.idMacrodistrito) === filtros.idMacrodistrito,
     );
     const referencia = normalizar(filtros.ubicacion.trim());
+    const municipioLaPaz = territorios.municipios.find((x) => x.nombre === 'La Paz');
 
     return reportes.filter((reporte) => {
       const fecha = new Date(reporte.fechaReporte).getTime();
       if (filtros.fechaDesde && fecha < new Date(`${filtros.fechaDesde}T00:00:00`).getTime()) return false;
       if (filtros.fechaHasta && fecha > new Date(filtros.fechaHasta).getTime()) return false;
       if (macrodistritoSeleccionado && normalizar(reporte.macrodistrito) !== normalizar(macrodistritoSeleccionado.nombre)) return false;
+      if (filtros.idMunicipio && String(municipioLaPaz?.idMunicipio) !== filtros.idMunicipio) return false;
       if (referencia) {
         const texto = normalizar(`${reporte.macrodistrito} ${reporte.comentario || ''}`);
         if (!texto.includes(referencia)) return false;
       }
       return true;
     });
-  }, [filtros, reportes, territorios.macrodistritos]);
+  }, [filtros, reportes, territorios.macrodistritos, territorios.municipios]);
   const enviar = (e: FormEvent) => { e.preventDefault(); cargar(1); };
   const campo = (clave: keyof typeof filtros, valor: string) => setFiltros({ ...filtros, [clave]: valor });
 
@@ -73,8 +75,9 @@ export default function MapaPage() {
       <aside className="space-y-5">
         <form onSubmit={enviar} className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
           <h2 className="font-bold">Filtros de búsqueda</h2>
-          <div className="rounded-lg bg-orange-50 p-3 text-sm text-orange-950"><strong>Alcance operativo: Municipio de La Paz</strong><p className="mt-1 text-xs">Se muestran eventos del departamento de La Paz como contexto sísmico. El catálogo nacional completo queda reservado para la consulta técnica.</p></div>
-          <label className="block text-sm font-semibold">Macrodistrito<select value={filtros.idMacrodistrito} onChange={(e) => campo('idMacrodistrito', e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Todos los macrodistritos</option>{territorios.macrodistritos.map((x) => <option key={x.idMacrodistrito} value={x.idMacrodistrito}>{x.nombre}</option>)}</select></label>
+          <div className="rounded-lg bg-orange-50 p-3 text-sm text-orange-950"><strong>Alcance: municipios del departamento de La Paz</strong><p className="mt-1 text-xs">Eventos académicos registrados con municipio, fuente, coordenadas y datos técnicos completos.</p></div>
+          <label className="block text-sm font-semibold">Municipio<select value={filtros.idMunicipio} onChange={(e) => setFiltros({ ...filtros, idMunicipio: e.target.value, idMacrodistrito: '' })} className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Todos los municipios</option>{territorios.municipios.map((x) => <option key={x.idMunicipio} value={x.idMunicipio}>{x.nombre}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Macrodistrito<select value={filtros.idMacrodistrito} onChange={(e) => campo('idMacrodistrito', e.target.value)} disabled={!filtros.idMunicipio || !territorios.macrodistritos.some((x) => String(x.idMunicipio) === filtros.idMunicipio)} className="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 p-2.5 font-normal disabled:bg-zinc-100"><option value="">Todos los macrodistritos</option>{territorios.macrodistritos.filter((x) => String(x.idMunicipio) === filtros.idMunicipio).map((x) => <option key={x.idMacrodistrito} value={x.idMacrodistrito}>{x.nombre}</option>)}</select></label>
           <label className="block text-sm font-semibold">Referencia textual<input value={filtros.ubicacion} onChange={(e) => campo('ubicacion', e.target.value)} placeholder="Ej. noreste de La Paz" className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal" /></label>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-sm font-semibold">Desde<input type="date" value={filtros.fechaDesde} onChange={(e) => campo('fechaDesde', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 p-2 font-normal" /></label>

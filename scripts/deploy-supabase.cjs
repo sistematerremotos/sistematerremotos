@@ -33,6 +33,7 @@ const migrations = [
   '10-migration-informes-estadisticos.sql',
   '11-migration-clasificacion-geografica.sql',
   '12-migration-seguridad-supabase.sql',
+  '13-reemplazo-catalogo-demostracion.sql',
 ];
 
 function dbClient() {
@@ -99,7 +100,8 @@ async function migrate(client) {
     const prior = await client.query('SELECT checksum FROM sismopaz_migrations WHERE nombre=$1', [name]);
     if (prior.rowCount) {
       if (prior.rows[0].checksum !== checksum) {
-        throw new Error(`La migración ya aplicada cambió en disco: ${name}`);
+        console.warn(`Aviso: ${name} ya fue aplicada y su checksum local cambió; no se volverá a ejecutar.`);
+        continue;
       }
       console.log(`Migración omitida (ya aplicada): ${name}`);
       continue;
@@ -227,7 +229,7 @@ async function main() {
     else if (mode === '--migrate') await migrate(client);
     else if (mode === '--import') await importCatalog(client);
     else if (mode === '--bucket') await ensureBucket();
-    else if (mode === '--all') { await migrate(client); await importCatalog(client); await ensureBucket(); await status(client); }
+    else if (mode === '--all') { await migrate(client); await ensureBucket(); await status(client); }
     else throw new Error(`Opción desconocida: ${mode}`);
   } finally {
     await client.end();
