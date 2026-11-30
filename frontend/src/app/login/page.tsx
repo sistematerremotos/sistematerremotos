@@ -113,9 +113,9 @@ export default function LoginPage() {
 
         <div className="mt-4 p-3 bg-zinc-50 rounded-lg text-xs text-zinc-500 border border-zinc-200">
           <p className="font-semibold text-zinc-700 mb-1">Cuentas de prueba preconfiguradas:</p>
-          <p>• <strong>Administrador:</strong> <span className="font-mono text-zinc-800">admin@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Admin2026!</span>)</p>
-          <p>• <strong>Sismólogo:</strong> <span className="font-mono text-zinc-800">sismologo@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Sismologo2026!</span>)</p>
-          <p>• <strong>Ciudadano:</strong> <span className="font-mono text-zinc-800">ciudadano@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Ciudadano2026!</span>)</p>
+          <p>• <strong>Administrador:</strong> <span className="font-mono text-zinc-800">admin@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Admin123!</span>)</p>
+          <p>• <strong>Sismólogo:</strong> <span className="font-mono text-zinc-800">sismologo@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Sismologo123!</span>)</p>
+          <p>• <strong>Ciudadano:</strong> <span className="font-mono text-zinc-800">ciudadano@sismopaz.bo</span> (pass: <span className="font-mono text-zinc-800">Ciudadano123!</span>)</p>
         </div>
       </Card>
     </div>
