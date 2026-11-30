@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card } from '../../components/ui/Card';
@@ -13,7 +13,17 @@ export default function LoginPage() {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('restablecido') === '1') {
+        setNotice('Tu contraseña ha sido restablecida con éxito. Inicia sesión con tu nueva clave.');
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +52,12 @@ export default function LoginPage() {
         title="Iniciar Sesión"
         subtitle="Acceso al Sistema de Información Sísmica La Paz"
       >
+        {notice && (
+          <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+            {notice}
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">
             {error}
@@ -66,6 +82,15 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+
+          <div className="flex justify-end pb-1">
+            <Link
+              href="/recuperar-password"
+              className="text-xs font-medium text-orange-600 hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
 
           <div className="pt-2">
             <Button

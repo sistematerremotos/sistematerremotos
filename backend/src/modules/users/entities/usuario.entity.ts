@@ -42,6 +42,12 @@ export class Usuario {
   @Column({ name: 'requiere_cambio_clave', default: false })
   requiereCambioClave: boolean;
 
+  @Column({ name: 'token_recuperacion', type: 'varchar', length: 255, nullable: true })
+  tokenRecuperacion: string | null;
+
+  @Column({ name: 'token_recuperacion_expira', type: 'timestamp', nullable: true })
+  tokenRecuperacionExpira: Date | null;
+
   @Column({ name: 'fecha_creacion', type: 'date', default: () => 'CURRENT_DATE' })
   fechaCreacion: string;
 

@@ -17,6 +17,9 @@ frontend/.next/
 # Reportes generados por scripts
 reporte-validacion.txt
 
+# Plan de mejoras interno (no versionar)
+PLAN_MEJORAS.md
+
 # Archivos del sistema operativo
 Thumbs.db
 Desktop.ini

@@ -35,7 +35,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
     } finally {
       removeStoredToken();
       setUser(null);
-      router.push('/login');
+      router.push('/');
     }
   };
 

@@ -16,7 +16,7 @@ export default function RootLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Páginas públicas que no llevan barra lateral (Sidebar)
-  const isPublicStandalone = pathname === '/' || pathname === '/login' || pathname === '/register';
+  const isPublicStandalone = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/recuperar-password';
 
   return (
     <html lang="es">

@@ -31,6 +31,18 @@ export class AppController {
             acceso: 'Autenticado',
             descripcion: 'Revoca la sesión activa en el servidor',
           },
+          {
+            metodo: 'POST',
+            ruta: '/api/auth/recuperar-password',
+            acceso: 'Público',
+            descripcion: 'Genera código temporal de recuperación de contraseña (modo demo)',
+          },
+          {
+            metodo: 'POST',
+            ruta: '/api/auth/restablecer-password',
+            acceso: 'Público',
+            descripcion: 'Valida código temporal y actualiza la contraseña del usuario',
+          },
         ],
         usuarios_y_perfiles: [
           {
@@ -194,6 +206,50 @@ export class AppController {
             ruta: '/api/sismos/catalogos/fuentes',
             acceso: 'Sismólogo',
             descripcion: 'Catálogo de fuentes sísmicas activas',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/public/sismos/resumen',
+            acceso: 'Público',
+            descripcion: 'Resumen del último sismo, sismo más grave y estadísticas del último mes',
+          },
+        ],
+        reportes_ciudadanos: [
+          {
+            metodo: 'GET',
+            ruta: '/api/reportes/intensidades',
+            acceso: 'Autenticado',
+            descripcion: 'Catálogo oficial de intensidades en Escala Mercalli Modificada (MMI)',
+          },
+          {
+            metodo: 'POST',
+            ruta: '/api/reportes',
+            acceso: 'Autenticado',
+            descripcion: 'Registra reporte ciudadano MMI con coordenadas GPS y verificación de consenso (RF5.01/RF5.02)',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/reportes/mis-reportes',
+            acceso: 'Autenticado',
+            descripcion: 'Historial paginado de reportes enviados por el usuario actual',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/reportes',
+            acceso: 'Sismólogo',
+            descripcion: 'Bandeja filtrada y paginada de reportes ciudadanos para auditoría',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/reportes/:id',
+            acceso: 'Sismólogo',
+            descripcion: 'Detalle técnico de un reporte ciudadano',
+          },
+          {
+            metodo: 'PATCH',
+            ruta: '/api/reportes/:id/auditar',
+            acceso: 'Sismólogo',
+            descripcion: 'Dictamina reporte como Validado o Rechazado y permite asociarlo a un sismo',
           },
         ],
       },
