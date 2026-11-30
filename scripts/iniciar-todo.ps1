@@ -9,6 +9,15 @@ Write-Host "Ejecutando por fases en una sola terminal...`n" -ForegroundColor Gra
 
 $root = Resolve-Path "$PSScriptRoot\.."
 
+# Detecta si node_modules está desactualizado respecto a package-lock.json
+function Test-DependenciesFresh([string]$projectDir) {
+    $lock = Join-Path $projectDir 'package-lock.json'
+    $installed = Join-Path $projectDir 'node_modules\.package-lock.json'
+    if (-not (Test-Path $lock)) { return $true }
+    if (-not (Test-Path $installed)) { return $false }
+    return ((Get-Item $installed).LastWriteTimeUtc -ge (Get-Item $lock).LastWriteTimeUtc)
+}
+
 # ==========================================
 # FASE 1: BASE DE DATOS POSTGRESQL
 # ==========================================
@@ -50,9 +59,13 @@ if ($dbExists -match "1") {
     Write-Host "[OK] Tablas y catálogos iniciales insertados con éxito." -ForegroundColor Green
 }
 
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\04-migration-usuarios-ci.sql" | Out-Null
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\07-migration-requiere-cambio-clave.sql" | Out-Null
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\08-migration-recovery-token.sql" | Out-Null
+& $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\09-migration-reportes-danos.sql" | Out-Null
 & $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\05-migration-mapa-sismos.sql" | Out-Null
 & $psqlPath -U postgres -h localhost -p 5432 -d sismopaz_db -f "$root\database\06-seed-mapa-demo.sql" | Out-Null
-Write-Host "[OK] Integración cartográfica verificada." -ForegroundColor Green
+Write-Host "[OK] Migraciones y cartografía verificadas." -ForegroundColor Green
 
 # Liberar puertos 3000 y 3001 por si quedaron procesos previos
 $ports = @(3000, 3001)
@@ -75,13 +88,21 @@ Write-Host "`n--------------------------------------------------------" -Foregro
 Write-Host "[FASE 2/3] INICIANDO BACKEND (NESTJS :3001)" -ForegroundColor Yellow
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 
-if (-not (Test-Path "$root\backend\node_modules")) {
+if (-not (Test-DependenciesFresh "$root\backend")) {
     Write-Host "[INFO] Instalando dependencias del backend..." -ForegroundColor Gray
-    Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm install" -WorkingDirectory "$root\backend" -NoNewWindow -Wait
+    $install = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm ci" -WorkingDirectory "$root\backend" -NoNewWindow -Wait -PassThru
+    if ($install.ExitCode -ne 0) {
+        Write-Host "[ERROR] npm ci falló en backend. Revisa la consola." -ForegroundColor Red
+        pause
+        exit 1
+    }
 }
-if (-not (Test-Path "$root\backend\dist\main.js")) {
-    Write-Host "[INFO] Compilando TypeScript del backend..." -ForegroundColor Gray
-    Start-Process -FilePath "cmd.exe" -ArgumentList "/c npx tsc -p tsconfig.build.json" -WorkingDirectory "$root\backend" -NoNewWindow -Wait
+Write-Host "[INFO] Compilando TypeScript del backend..." -ForegroundColor Gray
+$build = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npx tsc -p tsconfig.build.json" -WorkingDirectory "$root\backend" -NoNewWindow -Wait -PassThru
+if ($build.ExitCode -ne 0) {
+    Write-Host "[ERROR] La compilación del backend falló. No se iniciará el servidor." -ForegroundColor Red
+    pause
+    exit 1
 }
 
 Write-Host "[INICIANDO] Servidor Backend en puerto 3001..." -ForegroundColor Gray
@@ -111,9 +132,14 @@ Write-Host "`n--------------------------------------------------------" -Foregro
 Write-Host "[FASE 3/3] INICIANDO FRONTEND (NEXT.JS :3000)" -ForegroundColor Yellow
 Write-Host "--------------------------------------------------------" -ForegroundColor Yellow
 
-if (-not (Test-Path "$root\frontend\node_modules")) {
+if (-not (Test-DependenciesFresh "$root\frontend")) {
     Write-Host "[INFO] Instalando dependencias del frontend..." -ForegroundColor Gray
-    Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm install" -WorkingDirectory "$root\frontend" -NoNewWindow -Wait
+    $install = Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm ci" -WorkingDirectory "$root\frontend" -NoNewWindow -Wait -PassThru
+    if ($install.ExitCode -ne 0) {
+        Write-Host "[ERROR] npm ci falló en frontend. Revisa la consola." -ForegroundColor Red
+        pause
+        exit 1
+    }
 }
 
 Write-Host "[INICIANDO] Servidor Web en puerto 3000 (Modo Desarrollo)..." -ForegroundColor Gray
@@ -147,7 +173,7 @@ Write-Host "  • Backend API REST:  http://localhost:3001/api" -ForegroundColor
 Write-Host "  • Base de Datos:     PostgreSQL (sismopaz_db)" -ForegroundColor White
 Write-Host "--------------------------------------------------------" -ForegroundColor Cyan
 Write-Host "  • Login Admin:      admin@sismopaz.bo / Admin2026!" -ForegroundColor Gray
-Write-Host "  • Login Sismólogo:  juan.perez@ejemplo.com / Password123!" -ForegroundColor Gray
+Write-Host "  • Login Sismólogo:  sismologo@sismopaz.bo / Sismologo2026!" -ForegroundColor Gray
 Write-Host "========================================================`n" -ForegroundColor Cyan
 
 Write-Host "Abriendo http://localhost:3000 en tu navegador predeterminado..." -ForegroundColor Gray
@@ -173,10 +199,10 @@ try {
     }
 } finally {
     Write-Host "`nCerrando Backend (PID $($backendProcess.Id))..." -ForegroundColor Gray
-    Stop-Process -Id $backendProcess.Id -Force -ErrorAction SilentlyContinue
+    & taskkill /PID $backendProcess.Id /T /F 2>$null | Out-Null
 
     Write-Host "Cerrando Frontend (PID $($frontendProcess.Id))..." -ForegroundColor Gray
-    Stop-Process -Id $frontendProcess.Id -Force -ErrorAction SilentlyContinue
+    & taskkill /PID $frontendProcess.Id /T /F 2>$null | Out-Null
 
     # Asegurar liberación de puertos 3000 y 3001
     foreach ($p in $ports) {

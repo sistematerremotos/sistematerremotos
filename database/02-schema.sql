@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     telefono            VARCHAR(20),
     estado              BOOLEAN NOT NULL DEFAULT TRUE,
     requiere_cambio_clave BOOLEAN NOT NULL DEFAULT FALSE,
+    token_recuperacion  VARCHAR(255),
+    token_recuperacion_expira TIMESTAMP,
     fecha_creacion      DATE NOT NULL DEFAULT CURRENT_DATE,
     fecha_actualizacion TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -289,6 +291,7 @@ CREATE TABLE IF NOT EXISTS reportes_ciudadanos (
     latitud               DECIMAL(9,6) NOT NULL,
     longitud              DECIMAL(9,6) NOT NULL,
     precision_gps_m       DECIMAL(8,2),
+    danos                 VARCHAR(500),
     comentario            VARCHAR(1000),
     fecha_reporte         TIMESTAMP NOT NULL DEFAULT NOW(),
     id_sismologo_revision INT REFERENCES usuarios(id_usuario),

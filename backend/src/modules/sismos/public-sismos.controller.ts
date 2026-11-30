@@ -11,6 +11,11 @@ export class PublicSismosController {
     return this.service.catalogo(filtros);
   }
 
+  @Get('resumen')
+  resumenDashboard() {
+    return this.service.resumenDashboard();
+  }
+
   @Get('ubicaciones')
   ubicaciones() {
     return this.service.ubicaciones();

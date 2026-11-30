@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, SelectQueryBuilder } from 'typeorm';
+import { encodeSismoCodigo } from '../../common/utils/sismo-codigo.util';
 import { PublicSismosQueryDto } from './dto/public-sismos-query.dto';
 import { Sismo } from './entities/sismo.entity';
 
@@ -29,6 +30,101 @@ export class PublicSismosService {
     const evento = await this.consultaPublicada().andWhere('sismo.idSismo=:idSismo', { idSismo }).getOne();
     if (!evento) throw new NotFoundException('El evento publicado no existe');
     return this.presentar(evento, await this.areaUrbana());
+  }
+
+  async resumenDashboard() {
+    const area = await this.areaUrbana();
+    const ultimo = await this.consultaPublicada()
+      .orderBy('sismo.fechaHoraUtc', 'DESC')
+      .take(1)
+      .getOne();
+
+    const masGrave = await this.consultaPublicada()
+      .orderBy('sismo.magnitud', 'DESC')
+      .addOrderBy('sismo.fechaHoraUtc', 'DESC')
+      .take(1)
+      .getOne();
+
+    const [statsMes] = await this.dataSource.query(`
+      SELECT
+        COUNT(*)::int AS "totalEventos",
+        ROUND(AVG(s.magnitud), 2) AS "magnitudPromedio",
+        MAX(s.magnitud) AS "magnitudMaxima",
+        MIN(s.magnitud) AS "magnitudMinima"
+      FROM sismos s
+      INNER JOIN estados_sismo e ON e.id_estado_sismo = s.id_estado_sismo
+      WHERE e.nombre = 'Publicado'
+        AND s.fecha_hora_utc >= NOW() - INTERVAL '30 days'
+    `);
+
+    const [statsTotal] = await this.dataSource.query(`
+      SELECT COUNT(*)::int AS "totalPublicados"
+      FROM sismos s
+      INNER JOIN estados_sismo e ON e.id_estado_sismo = s.id_estado_sismo
+      WHERE e.nombre = 'Publicado'
+    `);
+
+    let reportesMasGravesUltimoSismo: any[] = [];
+    if (ultimo) {
+      const filasReportes = await this.dataSource.query(
+        `SELECT
+           r.id_reporte AS "idReporte",
+           m.nombre AS "macrodistrito",
+           i.grado AS "grado",
+           i.numero_romano AS "numeroRomano",
+           i.nombre AS "intensidadNombre",
+           r.danos AS "danos",
+           r.comentario AS "comentario",
+           er.nombre AS "estado",
+           r.fecha_reporte AS "fechaReporte"
+         FROM reportes_ciudadanos r
+         INNER JOIN macrodistritos m ON m.id_macrodistrito = r.id_macrodistrito
+         INNER JOIN intensidades_mmi i ON i.id_intensidad = r.id_intensidad
+         INNER JOIN estados_reporte_ciudadano er ON er.id_estado_reporte = r.id_estado_reporte
+         WHERE r.id_sismo = $1
+           AND er.nombre <> 'Rechazado'
+         ORDER BY CASE WHEN er.nombre = 'Validado' THEN 0 ELSE 1 END,
+                  i.grado DESC,
+                  r.fecha_reporte DESC
+         LIMIT 3`,
+        [ultimo.idSismo],
+      );
+      reportesMasGravesUltimoSismo = filasReportes.map((r: any) => ({
+        idReporte: r.idReporte,
+        macrodistrito: r.macrodistrito,
+        grado: Number(r.grado),
+        numeroRomano: r.numeroRomano,
+        intensidadNombre: r.intensidadNombre,
+        danos: r.danos
+          ? String(r.danos)
+              .split(',')
+              .map((d) => d.trim())
+              .filter(Boolean)
+          : [],
+        comentario: r.comentario,
+        estado: r.estado,
+        fechaReporte: r.fechaReporte,
+      }));
+    }
+
+    return {
+      ultimoSismo: ultimo ? this.presentar(ultimo, area) : null,
+      reportesMasGravesUltimoSismo,
+      sismoMasGrave: masGrave ? this.presentar(masGrave, area) : null,
+      estadisticasMes: {
+        totalEventos: statsMes?.totalEventos ?? 0,
+        magnitudPromedio: statsMes?.magnitudPromedio !== null && statsMes?.magnitudPromedio !== undefined
+          ? Number(statsMes.magnitudPromedio)
+          : null,
+        magnitudMaxima: statsMes?.magnitudMaxima !== null && statsMes?.magnitudMaxima !== undefined
+          ? Number(statsMes.magnitudMaxima)
+          : null,
+        magnitudMinima: statsMes?.magnitudMinima !== null && statsMes?.magnitudMinima !== undefined
+          ? Number(statsMes.magnitudMinima)
+          : null,
+        totalPublicados: statsTotal?.totalPublicados ?? 0,
+      },
+    };
   }
 
   async ubicaciones() {
@@ -73,7 +169,10 @@ export class PublicSismosService {
     const fuente = evento.fuentes?.find((x) => x.esFuentePrincipal) || evento.fuentes?.[0];
     const distanciaCentro = area ? this.haversineKm(Number(area.latitudCentro), Number(area.longitudCentro), Number(evento.latitud), Number(evento.longitud)) : null;
     return {
-      id: evento.idSismo, occurredAt: evento.fechaHoraUtc, magnitude: Number(evento.magnitud),
+      id: evento.idSismo,
+      codigoEvento: encodeSismoCodigo(evento.idSismo),
+      occurredAt: evento.fechaHoraUtc,
+      magnitude: Number(evento.magnitud),
       magnitudeType: evento.tipoMagnitud.codigo, depthKm: Number(evento.profundidadKm),
       latitude: Number(evento.latitud), longitude: Number(evento.longitud),
       location: evento.observacionReferencia || 'Ubicación no especificada',

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
+import { ResumenSismico } from '../../components/dashboard/ResumenSismico';
 import { getStoredToken, getStoredUser } from '../../lib/api';
 
 export default function DashboardPage() {
@@ -50,6 +51,9 @@ export default function DashboardPage() {
             </Badge>
           </div>
         </div>
+
+        {/* RESUMEN SÍSMICO */}
+        <ResumenSismico />
 
       {/* ACCESO PÚBLICO */}
       <div>
