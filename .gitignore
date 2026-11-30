@@ -1,0 +1,66 @@
+# ================================================================================
+# .gitignore - SismoPaz (Sistema de Terremotos)
+# Sprint 3 - Grupo 4
+# ================================================================================
+# NO se suben claves reales, credenciales, ni dependencias instaladas.
+# Solo se sube el codigo fuente y los archivos de configuracion de ejemplo.
+# ================================================================================
+
+# --- Variables de entorno (claves reales NO se suben) ---
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Solo se sube el ejemplo (sin claves reales)
+# !.env.example
+
+# --- Dependencias (no se suben, se instalan con npm install) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- Builds y compilaciones (no se suben, se generan localmente) ---
+dist/
+build/
+*.next/
+out/
+.next/
+
+# --- IDE y editores ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Base de datos local (archivos de datos, no el esquema SQL) ---
+*.sqlite
+*.db
+*.db-journal
+
+# --- Archivos temporales ---
+.tmp/
+temp/
+tmp/
+
+# ================================================================================
+# ARCHIVOS QUE SÍ SE SUBEN (importante para Sprint 3):
+# - backend/src/ (codigo NestJS)
+# - frontend/src/ (codigo Next.js)
+# - database/*.sql (esquemas y migraciones)
+# - README.md, GUIA_INTEGRACION_SPRINT3.md, requerimeintos.md
+# - package.json (ambos: backend y frontend)
+# - .env.example (ejemplo de variables, SIN claves reales)
+# ================================================================================

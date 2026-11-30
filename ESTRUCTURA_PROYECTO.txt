@@ -1,0 +1,119 @@
+================================================================================
+SISTEMA DE INFORMACIÓN SÍSMICA LA PAZ (SismoPaz)
+Estructura del Proyecto - Documentación Sprint 1
+================================================================================
+
+sistematerremotos-main/
+│
+├── backend/                          # API REST (NestJS 10 + TypeORM + JWT)
+│   ├── src/
+│   │   ├── config/                   # Conexión TypeORM y configuración JWT
+│   │   ├── common/                   # Guards (JWT, RBAC), Decorators, Constantes
+│   │   ├── modules/
+│   │   │   ├── auth/                 # [Sprint 5] Login, Registro, Logout con JWT
+│   │   │   ├── users/                # [Sprint 5] Perfil de usuario y contraseñas
+│   │   │   ├── admin/                # [Sprint 5] Gobernanza, suspensión y roles
+│   │   │   ├── subscriptions/        # [Sprint 5/2] Suscripciones a macrodistritos
+│   │   │   ├── sismos/               # [Sprint 1 & 7] Catálogo y registro sísmico
+│   │   │   ├── alertas/              # [Sprint 2] Alertas y puntos de evacuación
+│   │   │   ├── prevencion/           # [Sprint 3] Guías antes, durante y después
+│   │   │   ├── reportes/             # [Sprint 4] Reportes ciudadanos MMI
+│   │   │   └── estadisticas/         # [Sprint 6] Informes y gráficos
+│   │   ├── app.module.ts             # Módulo principal NestJS
+│   │   └── main.ts                   # Punto de entrada del servidor
+│   ├── .env.example                  # Ejemplo de variables de entorno
+│   ├── API_REST.md                   # Documentación de la API REST
+│   ├── iniciar-backend.bat           # Script para levantar el backend
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── tsconfig.build.json
+│   └── tsconfig.json
+│
+├── frontend/                         # Web App (Next.js 15 + React 19 + Tailwind CSS)
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.tsx            # Layout general con Header y Sidebar
+│   │   │   ├── page.tsx              # Visor cartográfico y UI Kit consolidado
+│   │   │   ├── login/                # Inicio de sesión
+│   │   │   ├── register/             # Registro ciudadano
+│   │   │   ├── perfil/               # Gestión de perfil y suscripciones
+│   │   │   └── admin/usuarios/       # Panel administrativo de usuarios y roles
+│   │   ├── components/
+│   │   │   ├── ui/                   # UI Kit: Button, Input, Badge, Card
+│   │   │   ├── layout/               # Header, Sidebar
+│   │   │   └── mapa/
+│   │   │       └── SeismicMap.tsx    # Mapa Leaflet/OpenStreetMap (Sprint 1)
+│   │   └── lib/
+│   │       └── api.ts                # Cliente HTTP desacoplado
+│   ├── .next-env.d.ts
+│   ├── iniciar-frontend.bat          # Script para levantar el frontend
+│   ├── next.config.ts
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── postcss.config.mjs
+│   ├── tailwind.config.ts            # Tokens de diseño (Zinc + Naranja)
+│   └── tsconfig.json
+│
+├── database/                         # Scripts SQL para PostgreSQL 18
+│   ├── 01-create-database.sql        # Creación de sismopaz_db
+│   ├── 02-schema.sql                 # DDL completo de 32 tablas
+│   ├── 03-seed-data.sql              # Roles, macrodistritos paceños, catálogos
+│   ├── 04-migration-usuarios-ci.sql
+│   ├── 05-migration-mapa-sismos.sql  # Migración idempotente mapa sismos
+│   ├── 06-seed-mapa-demo.sql         # Semilla cartográfica demo
+│   ├── 07-migration-requiere-cambio-clave.sql
+│   ├── iniciar-db.bat                # Script para crear/validar la BD
+│   └── resetear-db.bat               # Script para limpiar/resetear la BD
+│
+├── scripts/                          # Scripts de PowerShell (automatización)
+│   ├── detener-todo.ps1
+│   ├── iniciar-db.ps1
+│   ├── iniciar-todo.ps1
+│   ├── resetear-db.ps1
+│   └── validar-requisitos.ps1
+│
+├── .gitignore                        # Archivos excluidos de Git
+├── README.md                         # Documentación principal del proyecto
+├── iniciar-todo.bat                  # Inicio rápido: BD + Backend + Frontend
+├── validar-requisitos.bat            # Diagnóstico completo del entorno
+└── detener-todo.bat                  # Liberador de puertos 3000 y 3001
+
+================================================================================
+Arquitectura Desacoplada (Client-Server REST)
+================================================================================
+
+  Frontend:  Next.js 15 (App Router) + React 19 + Tailwind CSS  -> Puerto 3000
+  Backend:   NestJS 10 + TypeORM + Passport JWT + bcrypt        -> Puerto 3001
+  Base de Datos: PostgreSQL 18 (32 tablas relacionales)          -> Puerto 5432
+
+================================================================================
+Módulo del Sprint 1: Mapa de Sismos y Eventos Geográficos
+================================================================================
+
+  - Backend:  backend/src/modules/sismos/
+  - Frontend: frontend/src/components/mapa/SeismicMap.tsx
+  - API pública: /api/public/sismos y /api/public/sismos/territorios
+  - Migración: database/05-migration-mapa-sismos.sql
+  - Semilla demo: database/06-seed-mapa-demo.sql
+
+================================================================================
+Puerto y URLs de la aplicación
+================================================================================
+
+  http://localhost:3000   -> Frontend (Next.js)
+  http://localhost:3001   -> Backend API REST (NestJS)
+  http://localhost:5432   -> PostgreSQL
+
+================================================================================
+Cuentas de acceso preconfiguradas
+================================================================================
+
+  Rol         | Correo                 | Contraseña
+  ------------|------------------------|-------------
+  Administrador | admin@sismopaz.bo     | Admin2026!
+  Sismólogo   | sismologo@sismopaz.bo  | Sismologo2026!
+  Ciudadano   | ciudadano@sismopaz.bo  | Ciudadano2026!
+
+================================================================================
+Fin de la estructura
+================================================================================

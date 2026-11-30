@@ -1,0 +1,54 @@
+================================================================================
+SISTEMA DE INFORMACIÓN SÍSMICA LA PAZ (SismoPaz)
+Estructura del Proyecto - Sprint 1: Mapa de Sismos
+================================================================================
+
+sistematerremotos-main/
+│
+├── backend/
+│   ├── src/
+│   │   └── modules/
+│   │       └── sismos/          <- Modulo Sprint 1: Catastro y registro sismico
+│   │           ├── app.module.ts
+│   │           └── main.ts
+│   ├── package.json
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.tsx
+│   │   │   └── page.tsx         <- Visor cartografico
+│   │   └── components/
+│   │       └── mapa/
+│   │           └── SeismicMap.tsx <- Mapa Leaflet/OpenStreetMap (Sprint 1)
+│   ├── package.json
+│   └── tailwind.config.ts
+│
+├── database/
+│   ├── 01-create-database.sql   <- Creacion de sismopaz_db
+│   ├── 02-schema.sql            <- DDL de 32 tablas
+│   ├── 03-seed-data.sql         <- Datos semilla
+│   ├── 05-migration-mapa-sismos.sql <- Migracion mapa sismos
+│   └── 06-seed-mapa-demo.sql    <- Semilla cartografica demo
+│
+├── scripts/
+│   ├── iniciar-todo.ps1         <- Levanta todo el sistema
+│   ├── iniciar-db.ps1           <- Inicializa base de datos
+│   └── validar-requisitos.ps1   <- Diagnostico de entorno
+│
+├── iniciar-todo.bat             <- Script de inicio rapido
+├── validar-requisitos.bat       <- Validacion de requisitos
+└── README.md                    <- Documentacion principal
+
+================================================================================
+Arquitectura: Cliente-Servidor REST
+================================================================================
+
+  Frontend (Next.js 15)  -> Puerto 3000
+  Backend  (NestJS 10)   -> Puerto 3001
+  Base de Datos (PostgreSQL 18) -> Puerto 5432
+
+================================================================================
+Fin de la estructura
+================================================================================

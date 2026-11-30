@@ -1,0 +1,92 @@
+================================================================================
+SISTEMA DE INFORMACIÓN SÍSMICA LA PAZ (SismoPaz)
+Tablas de Base de Datos - Sprint 1: Mapa de Sismos y Eventos Geográficos
+================================================================================
+
+Base de datos: sismopaz_db
+Motor: PostgreSQL 18
+
+================================================================================
+TABLAS PRINCIPALES DEL SPRINT 1 (Mapa de Sismos)
+================================================================================
+
+1. sismos
+   - Tabla central del mapa. Almacena cada evento sísmico con:
+     * latitud, longitud (coordenadas para el mapa Leaflet)
+     * magnitud, profundidad_km
+     * fecha_hora_utc
+     * id_municipio, id_macrodistrito (ubicación geográfica)
+     * id_tipo_magnitud, id_estado_sismo
+     * id_usuario_registro
+
+2. municipios
+   - Catálogo de municipios (La Paz, El Alto, Viacha, Achocalla, Palca, Mecapaca)
+   - Se usa para filtrar sismos por municipio en el mapa
+
+3. macrodistritos
+   - Macrodistritos paceños (Cotahuma, Sur, etc.)
+   - Se usa para agrupar sismos por macrodistrito en el mapa
+
+4. areas_urbanas_referencia
+   - Área urbana referencial de La Paz (radio 10 km desde Plaza Murillo)
+   - Se usa para calcular distancia al perímetro urbano en el mapa
+
+5. tipos_magnitud
+   - Tipos de magnitud (ML, Mb, Mw, etc.)
+   - Se usa para mostrar el tipo de magnitud en la ficha del sismo
+
+6. estados_sismo
+   - Estados del sismo: Pendiente, Revisado, Publicado
+   - El mapa solo muestra eventos en estado "Publicado"
+
+================================================================================
+TABLAS RELACIONADAS / SECUNDARIAS (Soportan al Sprint 1)
+================================================================================
+
+7. usuarios
+   - Usuario que registra cada sismo (id_usuario_registro)
+
+8. fuentes_sismicas
+   - Catálogo de fuentes sísmicas (Observatorio San Calixto, USGS, etc.)
+
+9. sismos_fuentes
+   - Relación muchos-a-muchos entre sismos y fuentes sísmicas
+   - Almacena identificador externo de cada fuente
+
+10. historial_estados_sismo
+    - Historial de cambios de estado de cada sismo
+    - Permite auditoría de transiciones Pendiente → Revisado → Publicado
+
+11. historial_cambios_sismo
+    - Historial de cambios de campos (magnitud, profundidad, coordenadas, etc.)
+
+================================================================================
+ÍNDICES CREADOS PARA EL MAPA (Sprint 1)
+================================================================================
+
+- idx_sismos_fecha_hora_utc     -> Ordenar sismos por fecha (más recientes primero)
+- idx_sismos_magnitud           -> Filtrar por magnitud mínima/máxima
+- idx_sismos_estado_fecha       -> Filtrar por estado y fecha
+- idx_sismos_coordenadas        -> Consultas espaciales por latitud/longitud
+- idx_sismos_municipio          -> Filtrar sismos por municipio
+- idx_sismos_macrodistrito      -> Filtrar sismos por macrodistrito
+- idx_sismos_ubicacion_lower    -> Búsqueda por ubicación (observacion_referencia)
+
+================================================================================
+RESUMEN PARA PRESENTACIÓN
+================================================================================
+
+Tablas directamente usadas en el Mapa Cartográfico:
+  1. sismos
+  2. municipios
+  3. macrodistritos
+  4. areas_urbanas_referencia
+  5. tipos_magnitud
+  6. estados_sismo
+
+Total de tablas en el esquema completo: 32 tablas
+Tablas específicas del Sprint 1 (Mapa): 6 tablas principales + 5 relacionadas
+
+================================================================================
+Fin del reporte
+================================================================================

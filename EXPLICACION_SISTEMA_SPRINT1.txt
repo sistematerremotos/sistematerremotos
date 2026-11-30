@@ -1,0 +1,192 @@
+================================================================================
+SISTEMA DE INFORMACIÓN SÍSMICA LA PAZ (SismoPaz)
+EXPLICACIÓN DEL SISTEMA - SPRINT 1: MAPA DE SISMOS Y EVENTOS GEOGRÁFICOS
+================================================================================
+
+Presentación para docencia / lice
+
+1. ¿QUÉ ES ESTE SISTEMA?
+--------------------------------------------------------------------------------
+
+SismoPaz es una plataforma web geoespacial para la consulta de sismos,
+visualización cartográfica, gestión de emergencias y gobernanza de cuentas
+en el Municipio de La Paz, Bolivia.
+
+Arquitectura: Cliente-Servidor REST desacoplado
+
+  FRONTEND (Next.js 15, Puerto 3000)
+        │ HTTP/JSON
+        ▼
+  BACKEND (NestJS 10, Puerto 3001)
+        │ TCP 5432
+        ▼
+  BASE DE DATOS (PostgreSQL 18, sismopaz_db)
+
+El frontend NO habla directo con la base de datos. Toda comunicación pasa por el
+backend NestJS mediante API REST.
+
+2. SPRINT 1: MAPA DE SISMOS Y EVENTOS GEOGRÁFICOS
+--------------------------------------------------------------------------------
+
+El Sprint 1 se encarga del módulo cartográfico: mostrar en un mapa Leaflet /
+OpenStreetMap los eventos sísmicos publicados del Municipio de La Paz.
+
+Requisitos funcionales del Sprint 1 (4 puntos):
+
+  RF1.1 - Registro instrumental de eventos sísmicos
+  RF1.2 - Detección y revisión de posibles duplicados
+  RF1.3 - Catálogo técnico y ficha detallada de cada sismo
+  RF1.4 - Mapa cartográfico público con filtros (municipio, macrodistrito,
+         fecha y magnitud) y cálculo de distancias geodésicas
+
+
+3. FLUJO DE UN SISMO (Ciclo de vida)
+--------------------------------------------------------------------------------
+
+Paso 1 - Registro (lo hace el Sismólogo):
+   El sismólogo ingresa fecha/hora UTC, magnitud, profundidad, latitud,
+   longitud, municipio, macrodistrito, tipo de magnitud y fuente sísmica.
+   El sistema guarda el evento con estado "Pendiente".
+
+Paso 2 - Detección de duplicados:
+   El sistema compara si ya existe un evento similar (tiempo ±300 seg,
+   distancia ±50 km, magnitud ±0.5, profundidad ±20 km). Si encuentra
+   candidatos, alerta al sismólogo.
+
+Paso 3 - Revisión y publicación (lo hace el Sismólogo):
+   El sismólogo cambia el estado: Pendiente → Revisado → Publicado.
+   Solo los eventos "Publicado" aparecen en el mapa público.
+
+Paso 4 - Consulta pública (cualquier usuario):
+   El mapa muestra solo sismos publicados. Filtros por municipio,
+   macrodistrito, fecha y magnitud. Cada círculo es un sismo; al hacer
+   clic se abre su ficha técnica.
+
+
+4. ROLES DEL SISTEMA Y QUÉ HACE CADA UNO
+--------------------------------------------------------------------------------
+
+El sistema tiene 3 roles con permisos distintos (Regla de Rol Único 1 a 1):
+
+CIUDADANO:
+   - Se registra y crea su cuenta
+   - Inicia sesión y gestiona su perfil
+   - VE el mapa público de sismos publicados
+   - Filtra sismos por municipio, macrodistrito, fecha, magnitud
+   - Se suscribe a macrodistritos para recibir alertas zonales
+   - Reporta sismos como ciudadano (intensidad MMI)
+   - Puede solicitar acreditación para convertirse en Sismólogo
+
+SISMÓLOGO (técnico):
+   - Todo lo del Ciudadano, más:
+   - Registra nuevos eventos sísmicos (estado Pendiente)
+   - Revisa y valida posibles duplicados
+   - Cambia estados: Pendiente → Revisado → Publicado
+   - Edita datos técnicos de un sismo (genera historial)
+   - Emite alertas sísmicas
+   - Accede a catálogos técnicos (tipos de magnitud, fuentes)
+
+ADMINISTRADOR:
+   - Gobernanza completa de cuentas de usuario
+   - Aprueba o rechaza solicitudes de acreditación de Sismólogo
+   - Asigna roles directamente (Ciudadano ↔ Sismólogo)
+   - Habilita o suspende cuentas (revoca sesiones activas)
+   - Ve listado de todos los usuarios con búsqueda
+   - Accede al panel de auditoría del sistema
+
+
+5. SI EL PROFESOR PIDE: "MUESTRENOS CÓMO SE PONEN DATOS / UN EVENTO"
+--------------------------------------------------------------------------------
+
+SI NO VIENE EL OTRO GRUPO (carga de eventos), ustedes del Sprint 1 (Mapa)
+pueden explicar lo siguiente:
+
+OPCIÓN A - Mostrar con datos semilla ya cargados (RECOMENDADO):
+   El sistema ya viene con datos de demostración cargados (semilla demo).
+   Se puede mostrar el mapa con sismos ya publicados, hacer zoom, aplicar
+   filtros y abrir fichas técnicas. No necesitan crear un evento nuevo.
+
+OPCIÓN B - Simular el registro de un evento (rol Sismólogo):
+   1. Entrar con sismologo@sismopaz.bo / Sismologo2026!
+   2. Ir al módulo de registro de sismos
+   3. Llenar: fecha, magnitud, profundidad, latitud, longitud, municipio,
+      tipo de magnitud, fuente sísmica
+   4. El sistema crea el evento con estado "Pendiente"
+   5. Cambiar a "Revisado" y finalmente "Publicado"
+   6. El evento aparece en el mapa público
+
+OPCIÓN C - Explicar quién lo hace:
+   "El ingreso de eventos sísmicos es responsabilidad del rol Sismólogo,
+   personal técnico acreditado (ej. Observatorio San Calixto). El Sprint 1
+   (Mapa) se encarga de visualizar esos eventos ya publicados en la
+   cartografía. Si el grupo de carga de eventos no está presente, se
+   demuestra con los datos semilla ya incluidos en el sistema."
+
+
+6. CUENTAS DE ACCESO PRECONFIGURADAS PARA LA PRESENTACIÓN
+--------------------------------------------------------------------------------
+
+  Rol         | Correo                 | Contraseña
+  ------------|------------------------|-------------
+  Administrador | admin@sismopaz.bo     | Admin2026!
+  Sismólogo   | sismologo@sismopaz.bo  | Sismologo2026!
+  Ciudadano   | ciudadano@sismopaz.bo  | Ciudadano2026!
+
+URLs de prueba:
+  http://localhost:3000   -> Frontend (mapa web)
+  http://localhost:3001   -> Backend API REST
+
+
+7. QUÉ MOSTRAR EN EL MAPA (DEMOSTRACIÓN RÁPIDA)
+--------------------------------------------------------------------------------
+
+Cuando abras http://localhost:3000:
+
+  a) El mapa carga con círculos de colores según magnitud:
+     - Verde: magnitud < 3
+     - Amarillo: magnitud 3 - 3.9
+     - Naranja: magnitud 4 - 4.9
+     - Rojo: magnitud >= 5
+
+  b) Hacer zoom hacia adentro y hacia afuera: los círculos mantienen su
+     tamaño visible (no se encogen ni desaparecen).
+
+  c) Hacer clic en un círculo: se abre un popup con:
+     - Ubicación del epicentro
+     - Magnitud y tipo
+     - Profundidad en km
+     - Botón "Ver ficha técnica"
+
+  d) Usar filtros: por municipio, macrodistrito, rango de fecha y magnitud.
+
+  e) Solo se muestran sismos con estado "Publicado".
+
+
+8. GUIÓN SUGERIDO PARA LA PRESENTACIÓN
+--------------------------------------------------------------------------------
+
+"Buenos días. Somos el grupo del Sprint 1: Mapa de Sismos y Eventos
+Geográficos del sistema SismoPaz.
+
+Nuestro módulo se encarga de visualizar en un mapa Leaflet los eventos
+sísmicos publicados del Municipio de La Paz. El sistema tiene tres capas:
+frontend Next.js en el puerto 3000, backend NestJS en el puerto 3001 y
+PostgreSQL 18 en el puerto 5432.
+
+El ciclo de un sismo es: un Sismólogo registra el evento (estado Pendiente),
+el sistema verifica duplicados, el sismólogo lo revisa y lo publica, y solo
+entonces aparece en el mapa público.
+
+Hay tres roles: Ciudadano (consulta mapa y alertas), Sismólogo (registra y
+publica sismos) y Administrador (gestiona cuentas y roles).
+
+Si se nos pide mostrar ingreso de datos, aclaramos que eso lo hace el
+Sismólogo. Para la presentación usamos datos semilla ya cargados: mostramos
+el mapa, aplicamos filtros, hacemos zoom y abrimos fichas técnicas.
+
+Gracias."
+
+================================================================================
+Fin del documento
+================================================================================
+
