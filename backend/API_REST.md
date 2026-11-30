@@ -89,7 +89,7 @@ Autentica credenciales y emite un token JWT.
 ```json
 {
   "correo": "ciudadano@sismopaz.bo",
-  "password": "Ciudadano2026!"
+  "password": "Ciudadano123!"
 }
 ```
 - **Respuesta (200 OK):**
@@ -179,7 +179,7 @@ Cambio seguro de contraseña validando la contraseña actual, nueva contraseña 
 - **Cuerpo de la Petición:**
 ```json
 {
-  "passwordActual": "Ciudadano2026!",
+  "passwordActual": "Ciudadano123!",
   "passwordNuevo": "NuevoPass2026!",
   "repetirPassword": "NuevoPass2026!"
 }

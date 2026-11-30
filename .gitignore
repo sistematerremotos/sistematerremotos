@@ -10,15 +10,26 @@ backend/dist/
 
 # Cache de Next.js (se regenera automáticamente)
 frontend/.next/
+frontend/.next-dev/
 
 # Variables de entorno (contiene contraseñas)
 .env
+.env.*
+!.env.example
+!.env.*.example
 
 # Reportes generados por scripts
 reporte-validacion.txt
 
 # Plan de mejoras interno (no versionar)
 PLAN_MEJORAS.md
+
+# Logs y resultados temporales
+logs/
+*.log
+backups/
+/tmp/pdfdeps/
+/tmp/pdfs/
 
 # Archivos del sistema operativo
 Thumbs.db

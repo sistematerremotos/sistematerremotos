@@ -8,6 +8,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { AdminModule } from './modules/admin/admin.module';
 import { SismosModule, SISMOS_ENTITIES } from './modules/sismos/sismos.module';
 import { ReportesModule, REPORTES_ENTITIES } from './modules/reportes/reportes.module';
+import { PrevencionModule } from './modules/prevencion/prevencion.module';
 
 import { Usuario } from './modules/users/entities/usuario.entity';
 import { Rol } from './modules/users/entities/rol.entity';
@@ -22,11 +23,18 @@ dotenv.config();
   imports: [
     TypeOrmModule.forRoot({
       type: 'postgres',
-      host: process.env.DB_HOST || 'localhost',
-      port: parseInt(process.env.DB_PORT || '5432', 10),
-      username: process.env.DB_USERNAME || 'postgres',
-      password: process.env.DB_PASSWORD || '123456',
-      database: process.env.DB_DATABASE || 'sismopaz_db',
+      ...(process.env.DATABASE_URL
+        ? { url: process.env.DATABASE_URL }
+        : {
+            host: process.env.DB_HOST || 'localhost',
+            port: parseInt(process.env.DB_PORT || '5432', 10),
+            username: process.env.DB_USERNAME || 'postgres',
+            password: process.env.DB_PASSWORD || '123',
+            database: process.env.DB_DATABASE || 'sismopaz_db',
+          }),
+      ...(process.env.DB_SSL === 'true'
+        ? { ssl: { rejectUnauthorized: false } }
+        : {}),
       entities: [
         Usuario,
         Rol,
@@ -46,6 +54,7 @@ dotenv.config();
     AdminModule,
     SismosModule,
     ReportesModule,
+    PrevencionModule,
   ],
   controllers: [AppController],
 })

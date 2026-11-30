@@ -43,7 +43,7 @@ async function bootstrap() {
         });
       }
 
-      const passwordHash = await bcrypt.hash('Admin2026!', 12);
+      const passwordHash = await bcrypt.hash('Admin123!', 12);
       const admin = usuarioRepo.create({
         nombre: 'Administrador',
         apellidos: 'SismoPaz',
@@ -54,7 +54,7 @@ async function bootstrap() {
         roles: [rolAdmin],
       });
       await usuarioRepo.save(admin);
-      logger.log(`✓ Administrador inicial creado: ${adminEmail} (pass: Admin2026!)`);
+      logger.log(`✓ Administrador inicial creado: ${adminEmail}`);
     }
   } catch (err) {
     logger.warn(`No se pudo verificar el usuario administrador inicial: ${err.message}`);

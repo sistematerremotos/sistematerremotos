@@ -19,17 +19,33 @@ if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
     }
 }
 
-$env:PGPASSWORD = "123456"
 $dbName = "sismopaz_db"
 $dbUser = "postgres"
 $dbHost = "localhost"
 $dbPort = 5432
+$dbPassword = "123"
+$envFile = Join-Path $PSScriptRoot "..\backend\.env"
+if (Test-Path -LiteralPath $envFile) {
+    foreach ($line in Get-Content -LiteralPath $envFile) {
+        if ($line -match '^\s*(DB_HOST|DB_PORT|DB_USERNAME|DB_DATABASE|DB_PASSWORD)\s*=\s*(.*?)\s*$') {
+            $value = $Matches[2].Trim([char]34, [char]39)
+            switch ($Matches[1]) {
+                'DB_HOST' { $dbHost = $value }
+                'DB_PORT' { $dbPort = [int]$value }
+                'DB_USERNAME' { $dbUser = $value }
+                'DB_DATABASE' { $dbName = $value }
+                'DB_PASSWORD' { $dbPassword = $value }
+            }
+        }
+    }
+}
+$env:PGPASSWORD = $dbPassword
 
 Write-Host "[1/3] Verificando conexión al servidor PostgreSQL..." -ForegroundColor Yellow
-$pgTest = & $psqlPath -U $dbUser -h $dbHost -p $dbPort -t -A -c "SELECT 1;" 2>$null
+$pgTest = & $psqlPath -w -U $dbUser -h $dbHost -p $dbPort -t -A -c "SELECT 1;" 2>$null
 if ($pgTest -notmatch "1") {
     Write-Host "[ERROR] No se pudo conectar a PostgreSQL en $dbHost`:$dbPort con usuario $dbUser." -ForegroundColor Red
-    Write-Host "Verifica que el servicio de PostgreSQL esté iniciado y la contraseña sea 123456." -ForegroundColor Red
+    Write-Host "Verifica que PostgreSQL esté iniciado y que backend/.env tenga credenciales correctas." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Servidor PostgreSQL disponible." -ForegroundColor Green
@@ -44,21 +60,43 @@ if ($dbExists -match "1") {
     Write-Host "[OK] La base de datos '$dbName' ya existe con $tables tablas. No es necesario recrearla." -ForegroundColor Green
 } else {
     Write-Host "[AVISO] La base de datos '$dbName' no existe. Creándola..." -ForegroundColor Yellow
-    & $psqlPath -U $dbUser -h $dbHost -p $dbPort -c "CREATE DATABASE $dbName WITH ENCODING='UTF8';"
+    & $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -c "CREATE DATABASE $dbName WITH ENCODING='UTF8';"
+    if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la base de datos '$dbName'." }
     Write-Host "[OK] Base de datos creada." -ForegroundColor Green
 
     Write-Host "[3/3] Ejecutando esquema y datos semilla..." -ForegroundColor Yellow
-    Write-Host "  -> Creando 32 tablas (02-schema.sql)..." -ForegroundColor Gray
-    & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\02-schema.sql" | Out-Null
+    Write-Host "  -> Creando 31 tablas (02-schema.sql)..." -ForegroundColor Gray
+    & $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\02-schema.sql"
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la creación del esquema de base de datos.' }
     Write-Host "  -> Insertando datos semilla (03-seed-data.sql)..." -ForegroundColor Gray
-    & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\03-seed-data.sql" | Out-Null
+    & $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\03-seed-data.sql"
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la carga de datos semilla.' }
     Write-Host "[OK] Esquema y datos semilla insertados exitosamente." -ForegroundColor Green
 }
 
-Write-Host "[3/3] Aplicando integración cartográfica idempotente..." -ForegroundColor Yellow
-& $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\05-migration-mapa-sismos.sql" | Out-Null
-& $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\06-seed-mapa-demo.sql" | Out-Null
-Write-Host "[OK] Mapa y catálogo sísmico preparados." -ForegroundColor Green
+Write-Host "[3/3] Aplicando la migración aditiva de CU-03..." -ForegroundColor Yellow
+& $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\05-sprint-3-cu03.sql"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] La migración CU-03 no pudo aplicarse. Revisa el error de PostgreSQL." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[OK] CU-03 y sus cuentas de demostración quedaron listos." -ForegroundColor Green
+
+Write-Host "[4/5] Aplicando la migración de prevención sísmica..." -ForegroundColor Yellow
+& $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\06-sprint-4-prevencion.sql"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] La migración de prevención no pudo aplicarse." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[OK] Prevención sísmica preparada." -ForegroundColor Green
+
+Write-Host "[5/5] Importando el catálogo histórico del Observatorio San Calixto..." -ForegroundColor Yellow
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot (Resolve-Path "$PSScriptRoot\..").Path
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] No se pudo importar el catálogo histórico." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[OK] Catálogo sísmico disponible para las consultas del historial." -ForegroundColor Green
 
 Write-Host "`n========================================================" -ForegroundColor Cyan
 Write-Host "   BASE DE DATOS LISTA Y VERIFICADA" -ForegroundColor Green

@@ -14,18 +14,32 @@ if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
     }
 }
 
-$env:PGPASSWORD = "123456"
 $dbName = "sismopaz_db"
 $dbUser = "postgres"
 $dbHost = "localhost"
 $dbPort = 5432
 $root = Resolve-Path "$PSScriptRoot\.."
+$envFile = Join-Path $root 'backend\.env'
+if (Test-Path -LiteralPath $envFile) {
+    foreach ($line in Get-Content -LiteralPath $envFile) {
+        if ($line -match '^\s*(DB_HOST|DB_PORT|DB_USERNAME|DB_DATABASE|DB_PASSWORD)\s*=\s*(.*?)\s*$') {
+            $value = $Matches[2].Trim([char]34, [char]39)
+            switch ($Matches[1]) {
+                'DB_HOST' { $dbHost = $value }
+                'DB_PORT' { $dbPort = [int]$value }
+                'DB_USERNAME' { $dbUser = $value }
+                'DB_DATABASE' { $dbName = $value }
+                'DB_PASSWORD' { $env:PGPASSWORD = $value }
+            }
+        }
+    }
+}
 
 # Verificar conexión
 $test = & $psqlPath -U $dbUser -h $dbHost -p $dbPort -t -A -c "SELECT 1;" 2>$null
 if ($test -notmatch "1") {
     Write-Host "[ERROR] No se pudo conectar a PostgreSQL en $dbHost`:$dbPort." -ForegroundColor Red
-    Write-Host "Verifica que el servicio esté iniciado y la contraseña sea 123456." -ForegroundColor Red
+    Write-Host "Verifica que PostgreSQL esté iniciado y que las credenciales de backend/.env sean correctas." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Conexión con PostgreSQL establecida.`n" -ForegroundColor Green
@@ -65,9 +79,14 @@ switch ($opcion) {
 
         Write-Host "[EJECUTANDO] Recargando datos semilla (03-seed-data.sql)..." -ForegroundColor Yellow
         & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\03-seed-data.sql" 2>&1 | Out-Null
-        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-migration-mapa-sismos.sql" 2>&1 | Out-Null
-        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-seed-mapa-demo.sql" 2>&1 | Out-Null
-        Write-Host "[OK] Semilla recargada exitosamente." -ForegroundColor Green
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la carga de los datos semilla.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-sprint-3-cu03.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la migración CU-03.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-sprint-4-prevencion.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de prevención sísmica.' }
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot $root.Path
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la importación del historial sísmico.' }
+        Write-Host "[OK] Semilla, CU-03 e historial sísmico recargados." -ForegroundColor Green
     }
     "3" {
         Write-Host "`n[ADVERTENCIA] Esto DESTRUIRA la base de datos completa." -ForegroundColor Red
@@ -96,8 +115,13 @@ switch ($opcion) {
 
         Write-Host "[EJECUTANDO] Insertando datos semilla (03-seed-data.sql)..." -ForegroundColor Yellow
         & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\03-seed-data.sql" 2>&1 | Out-Null
-        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-migration-mapa-sismos.sql" 2>&1 | Out-Null
-        & $psqlPath -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-seed-mapa-demo.sql" 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la carga de los datos semilla.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\05-sprint-3-cu03.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la migración CU-03.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\06-sprint-4-prevencion.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de prevención sísmica.' }
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot $root.Path
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la importación del historial sísmico.' }
 
         Write-Host "[OK] Base de datos recreada completamente desde cero." -ForegroundColor Green
     }
