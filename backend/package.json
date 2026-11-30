@@ -10,7 +10,9 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "ts-node src/main.ts",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts",
-    "start:prod": "node dist/main"
+    "start:prod": "node dist/main",
+    "supabase:check": "node ../scripts/deploy-supabase.cjs --check",
+    "supabase:deploy": "node ../scripts/deploy-supabase.cjs --all"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

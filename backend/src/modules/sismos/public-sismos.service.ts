@@ -54,6 +54,7 @@ export class PublicSismosService {
       FROM sismos s
       INNER JOIN estados_sismo e ON e.id_estado_sismo = s.id_estado_sismo
       WHERE e.nombre = 'Publicado'
+        AND ${this.alcancePublicoSql('s')}
         AND s.fecha_hora_utc >= NOW() - INTERVAL '30 days'
     `);
 
@@ -62,6 +63,7 @@ export class PublicSismosService {
       FROM sismos s
       INNER JOIN estados_sismo e ON e.id_estado_sismo = s.id_estado_sismo
       WHERE e.nombre = 'Publicado'
+        AND ${this.alcancePublicoSql('s')}
     `);
 
     let reportesMasGravesUltimoSismo: any[] = [];
@@ -128,16 +130,14 @@ export class PublicSismosService {
   }
 
   async ubicaciones() {
-    const filas = await this.dataSource.query(`SELECT DISTINCT TRIM(s.observacion_referencia) AS nombre FROM sismos s INNER JOIN estados_sismo e ON e.id_estado_sismo=s.id_estado_sismo WHERE e.nombre='Publicado' AND NULLIF(TRIM(s.observacion_referencia),'') IS NOT NULL ORDER BY nombre`);
+    const filas = await this.dataSource.query(`SELECT DISTINCT TRIM(s.observacion_referencia) AS nombre FROM sismos s INNER JOIN estados_sismo e ON e.id_estado_sismo=s.id_estado_sismo WHERE e.nombre='Publicado' AND ${this.alcancePublicoSql('s')} AND NULLIF(TRIM(s.observacion_referencia),'') IS NOT NULL ORDER BY nombre`);
     return filas.map((fila: any) => fila.nombre);
   }
 
   async territorios() {
-    const municipios = await this.dataSource.query(`SELECT id_municipio AS "idMunicipio", nombre, departamento FROM municipios ORDER BY nombre`);
-    const macrodistritos = await this.dataSource.query(`SELECT id_macrodistrito AS "idMacrodistrito", id_municipio AS "idMunicipio", nombre FROM macrodistritos ORDER BY nombre`);
-    const departamentos = await this.dataSource.query(`SELECT DISTINCT departamento AS nombre FROM sismos WHERE pais='Bolivia' AND NULLIF(TRIM(departamento),'') IS NOT NULL ORDER BY nombre`);
-    const provincias = await this.dataSource.query(`SELECT DISTINCT provincia AS nombre, departamento FROM sismos WHERE pais='Bolivia' AND NULLIF(TRIM(provincia),'') IS NOT NULL ORDER BY departamento, nombre`);
-    return { municipios, macrodistritos, departamentos, provincias };
+    const municipios = await this.dataSource.query(`SELECT id_municipio AS "idMunicipio", nombre, departamento FROM municipios WHERE nombre='La Paz' AND departamento='La Paz' ORDER BY nombre`);
+    const macrodistritos = await this.dataSource.query(`SELECT md.id_macrodistrito AS "idMacrodistrito", md.id_municipio AS "idMunicipio", md.nombre FROM macrodistritos md INNER JOIN municipios mu ON mu.id_municipio=md.id_municipio WHERE mu.nombre='La Paz' AND mu.departamento='La Paz' ORDER BY md.nombre`);
+    return { municipios, macrodistritos };
   }
 
   private async areaUrbana() {
@@ -154,7 +154,7 @@ export class PublicSismosService {
       .leftJoinAndSelect('sismo.municipio', 'municipio')
       .leftJoinAndSelect('sismo.macrodistrito', 'macrodistrito')
       .where('estado.nombre=:estado', { estado: 'Publicado' })
-      .andWhere('sismo.pais=:pais', { pais: 'Bolivia' });
+      .andWhere(this.alcancePublicoSql('sismo'));
   }
 
   private aplicarFiltros(query: SelectQueryBuilder<Sismo>, f: PublicSismosQueryDto) {
@@ -168,6 +168,36 @@ export class PublicSismosService {
     if (f.departamento) query.andWhere('LOWER(sismo.departamento)=LOWER(:departamento)', { departamento: f.departamento.trim() });
     if (f.provincia) query.andWhere('LOWER(sismo.provincia)=LOWER(:provincia)', { provincia: f.provincia.trim() });
     return query;
+  }
+
+  /**
+   * Alcance del portal ciudadano: Municipio de La Paz, con los eventos del
+   * departamento como contexto sísmico. También se incluyen eventos asignados
+   * al municipio o respaldados por un reporte ciudadano validado.
+   */
+  private alcancePublicoSql(alias: string) {
+    return `(
+      ${alias}.departamento='La Paz'
+      OR EXISTS (
+        SELECT 1 FROM municipios mu
+         WHERE mu.id_municipio=${alias}.id_municipio
+           AND mu.nombre='La Paz' AND mu.departamento='La Paz'
+      )
+      OR EXISTS (
+        SELECT 1 FROM areas_urbanas_referencia au
+         WHERE au.activa=TRUE
+           AND 6371.0088 * 2 * ASIN(SQRT(
+             POWER(SIN(RADIANS((${alias}.latitud-au.latitud_centro)/2)), 2)
+             + COS(RADIANS(au.latitud_centro)) * COS(RADIANS(${alias}.latitud))
+             * POWER(SIN(RADIANS((${alias}.longitud-au.longitud_centro)/2)), 2)
+           )) <= au.radio_km
+      )
+      OR EXISTS (
+        SELECT 1 FROM reportes_ciudadanos rc
+        INNER JOIN estados_reporte_ciudadano erc ON erc.id_estado_reporte=rc.id_estado_reporte
+         WHERE rc.id_sismo=${alias}.id_sismo AND erc.nombre='Validado'
+      )
+    )`;
   }
 
   private presentar(evento: Sismo, area: any) {

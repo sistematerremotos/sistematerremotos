@@ -4,14 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { mkdir, readFile, writeFile } from 'fs/promises';
-import { basename, join } from 'path';
 import { DataSource } from 'typeorm';
 import { RoleName } from '../../common/constants/roles.constant';
 import { FiltrosEstadisticasDto } from './dto/filtros-estadisticas.dto';
 import { CrearInformeDto, FiltrosInformesDto } from './dto/informes.dto';
 import { EstadisticasService, validarFechaIso } from './estadisticas.service';
 import { ExportacionService, FORMATOS, Formato } from './exportacion.service';
+import { InformesStorageService } from './informes-storage.service';
 
 const SELECT_INFORME = `
   SELECT i.id_informe AS "idInforme",
@@ -40,13 +39,11 @@ const FROM_INFORME = `
 
 @Injectable()
 export class InformesService {
-  /** Carpeta donde se guardan los archivos exportados (agregar "storage/" al .gitignore). */
-  private readonly dirAlmacen = join(process.cwd(), 'storage', 'informes');
-
   constructor(
     private readonly dataSource: DataSource,
     private readonly estadisticas: EstadisticasService,
     private readonly exportacion: ExportacionService,
+    private readonly storage: InformesStorageService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -249,16 +246,15 @@ export class InformesService {
     const buffer = await this.exportacion.generar(formato, informe, resultados);
     const { ext, mime } = FORMATOS[formato];
 
-    await mkdir(this.dirAlmacen, { recursive: true });
     const archivo = `informe-${id}-${Date.now()}.${ext}`;
-    await writeFile(join(this.dirAlmacen, archivo), buffer);
+    const ruta = await this.storage.guardar(`informes/${id}/${archivo}`, buffer, mime);
 
     const nombre = `informe_${id}_${this.slug(informe.titulo)}.${ext}`;
     const [doc] = await this.dataSource.query(
       `INSERT INTO informes_documentos (id_informe, id_usuario_generador, formato,
                                         nombre_archivo, ruta_almacenamiento, tamano_bytes)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id_documento AS "idDocumento"`,
-      [id, idUsuario, formato, nombre, archivo, buffer.length],
+      [id, idUsuario, formato, nombre, ruta, buffer.length],
     );
     await this.auditar(idUsuario, 'EXPORTACION', 'informes_documentos', doc.idDocumento);
     return { buffer, nombre, mime, idDocumento: doc.idDocumento as number };
@@ -277,12 +273,7 @@ export class InformesService {
     if (!doc) throw new NotFoundException('El documento no existe');
     this.verificarAcceso(doc.idResponsable, idUsuario, roles);
 
-    let buffer: Buffer;
-    try {
-      buffer = await readFile(join(this.dirAlmacen, basename(doc.ruta ?? '')));
-    } catch {
-      throw new NotFoundException('El archivo ya no está disponible en el servidor');
-    }
+    const buffer = await this.storage.leer(doc.ruta ?? '');
     await this.auditar(idUsuario, 'DESCARGA', 'informes_documentos', idDocumento);
     return {
       buffer,

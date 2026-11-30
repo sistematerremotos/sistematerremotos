@@ -33,9 +33,14 @@ dotenv.config();
             password: process.env.DB_PASSWORD || '123',
             database: process.env.DB_DATABASE || 'sismopaz_db',
           }),
-      ...(process.env.DB_SSL === 'true'
+      ...(process.env.DB_SSL === 'true' || process.env.DATABASE_URL?.includes('supabase.com')
         ? { ssl: { rejectUnauthorized: false } }
         : {}),
+      extra: {
+        max: parseInt(process.env.DB_POOL_MAX || (process.env.VERCEL ? '1' : '10'), 10),
+        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 10000,
+      },
       entities: [
         Usuario,
         Rol,

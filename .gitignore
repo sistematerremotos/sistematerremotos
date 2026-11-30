@@ -11,6 +11,7 @@ backend/dist/
 # Cache de Next.js (se regenera automáticamente)
 frontend/.next/
 frontend/.next-dev/
+*.tsbuildinfo
 
 # Variables de entorno (contiene contraseñas)
 .env
