@@ -1,1 +1,1 @@
-﻿ALTER TABLE entidades_emergencia ADD COLUMN IF NOT EXISTS telefono VARCHAR(100);
+ALTER TABLE entidades_emergencia ADD COLUMN IF NOT EXISTS telefono VARCHAR(100);
