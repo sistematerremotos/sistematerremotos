@@ -144,6 +144,8 @@ export default function FichaSismoPage() {
           <p className="text-sm text-zinc-600 mt-1">
             {evento.municipality ? `Municipio: ${evento.municipality.name}` : 'Municipio no especificado'}
             {evento.macroDistrict ? ` · Macrodistrito: ${evento.macroDistrict.name}` : ''}
+            {!evento.municipality && evento.province ? ` · Provincia: ${evento.province}` : ''}
+            {evento.department ? ` · Departamento: ${evento.department}` : ''}
           </p>
         </div>
 

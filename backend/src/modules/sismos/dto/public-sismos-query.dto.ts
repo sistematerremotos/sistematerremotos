@@ -28,4 +28,10 @@ export class PublicSismosQueryDto {
 
   @IsOptional() @IsString() @MaxLength(100)
   ubicacion?: string;
+
+  @IsOptional() @IsString() @MaxLength(100)
+  departamento?: string;
+
+  @IsOptional() @IsString() @MaxLength(150)
+  provincia?: string;
 }

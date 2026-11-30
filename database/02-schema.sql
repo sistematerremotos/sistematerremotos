@@ -158,6 +158,9 @@ CREATE TABLE IF NOT EXISTS sismos (
     latitud                 DECIMAL(9,6) NOT NULL,
     longitud                DECIMAL(9,6) NOT NULL,
     observacion_referencia  VARCHAR(255),
+    pais                    VARCHAR(100) NOT NULL DEFAULT 'Bolivia',
+    departamento            VARCHAR(100),
+    provincia               VARCHAR(150),
     fecha_registro          TIMESTAMP NOT NULL DEFAULT NOW(),
     fecha_ultima_actualizacion TIMESTAMP NOT NULL DEFAULT NOW()
 );

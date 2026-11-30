@@ -45,7 +45,7 @@ export class EstadisticasService {
 
   /** Solo eventos oficiales en estado "Publicado" + filtros opcionales. */
   private filtroSismos(f: FiltrosEstadisticasDto): Consulta {
-    const cond: string[] = [`e.nombre = 'Publicado'`];
+    const cond: string[] = [`e.nombre = 'Publicado'`, `s.pais = 'Bolivia'`];
     const params: any[] = [];
     const p = (valor: any) => {
       params.push(valor);

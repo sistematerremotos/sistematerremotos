@@ -3,7 +3,7 @@
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 
-export type PublicSismo = { id: number; occurredAt: string; magnitude: number; magnitudeType: string; depthKm: number; latitude: number; longitude: number; location: string; municipality: { id: number; name: string } | null; macroDistrict: { id: number; name: string } | null; source: string; externalId: string | null; epicentralDistanceKm: number; urbanAreaDistanceKm: number | null; urbanAreaName: string | null; urbanAreaSource: string | null; urbanAreaOfficial: boolean };
+export type PublicSismo = { id: number; occurredAt: string; magnitude: number; magnitudeType: string; depthKm: number; latitude: number; longitude: number; location: string; country: string; department: string | null; province: string | null; municipality: { id: number; name: string } | null; macroDistrict: { id: number; name: string } | null; source: string; externalId: string | null; epicentralDistanceKm: number; urbanAreaDistanceKm: number | null; urbanAreaName: string | null; urbanAreaSource: string | null; urbanAreaOfficial: boolean };
 export type ReporteValidado = { idReporte: number; fechaReporte: string; latitud: number; longitud: number; macrodistrito: string; grado: number; numeroRomano: string; intensidad: string; comentario?: string };
 
 export const colorPorProfundidad = (profundidadKm: number) => {

@@ -14,13 +14,13 @@ export class PublicSismosService {
     const base = this.aplicarFiltros(this.consultaPublicada(), filtros);
     const total = await base.clone().getCount();
     const eventos = await base.clone().orderBy('sismo.fechaHoraUtc', 'DESC').skip((pagina - 1) * limite).take(limite).getMany();
-    const mapa = await base.clone().orderBy('sismo.fechaHoraUtc', 'DESC').take(5000).getMany();
+    const mapa = await base.clone().orderBy('sismo.fechaHoraUtc', 'DESC').take(1000).getMany();
     const area = await this.areaUrbana();
     return {
       eventos: eventos.map((e) => this.presentar(e, area)),
       mapaEventos: mapa.map((e) => this.presentar(e, area)),
       paginacion: { pagina, limite, total, totalPaginas: Math.max(1, Math.ceil(total / limite)) },
-      mapaTruncado: total > 5000,
+      mapaTruncado: total > 1000,
       referenciaCartografica: 'WGS 84 (EPSG:4326)',
       areaUrbana: area,
     };
@@ -135,7 +135,9 @@ export class PublicSismosService {
   async territorios() {
     const municipios = await this.dataSource.query(`SELECT id_municipio AS "idMunicipio", nombre, departamento FROM municipios ORDER BY nombre`);
     const macrodistritos = await this.dataSource.query(`SELECT id_macrodistrito AS "idMacrodistrito", id_municipio AS "idMunicipio", nombre FROM macrodistritos ORDER BY nombre`);
-    return { municipios, macrodistritos };
+    const departamentos = await this.dataSource.query(`SELECT DISTINCT departamento AS nombre FROM sismos WHERE pais='Bolivia' AND NULLIF(TRIM(departamento),'') IS NOT NULL ORDER BY nombre`);
+    const provincias = await this.dataSource.query(`SELECT DISTINCT provincia AS nombre, departamento FROM sismos WHERE pais='Bolivia' AND NULLIF(TRIM(provincia),'') IS NOT NULL ORDER BY departamento, nombre`);
+    return { municipios, macrodistritos, departamentos, provincias };
   }
 
   private async areaUrbana() {
@@ -151,7 +153,8 @@ export class PublicSismosService {
       .leftJoinAndSelect('sismoFuente.fuente', 'fuente')
       .leftJoinAndSelect('sismo.municipio', 'municipio')
       .leftJoinAndSelect('sismo.macrodistrito', 'macrodistrito')
-      .where('estado.nombre=:estado', { estado: 'Publicado' });
+      .where('estado.nombre=:estado', { estado: 'Publicado' })
+      .andWhere('sismo.pais=:pais', { pais: 'Bolivia' });
   }
 
   private aplicarFiltros(query: SelectQueryBuilder<Sismo>, f: PublicSismosQueryDto) {
@@ -162,6 +165,8 @@ export class PublicSismosService {
     if (f.idMunicipio) query.andWhere('sismo.idMunicipio=:idMunicipio', { idMunicipio: f.idMunicipio });
     if (f.idMacrodistrito) query.andWhere('sismo.idMacrodistrito=:idMacrodistrito', { idMacrodistrito: f.idMacrodistrito });
     if (f.ubicacion) query.andWhere('LOWER(sismo.observacionReferencia) LIKE LOWER(:ubicacion)', { ubicacion: `%${f.ubicacion.trim()}%` });
+    if (f.departamento) query.andWhere('LOWER(sismo.departamento)=LOWER(:departamento)', { departamento: f.departamento.trim() });
+    if (f.provincia) query.andWhere('LOWER(sismo.provincia)=LOWER(:provincia)', { provincia: f.provincia.trim() });
     return query;
   }
 
@@ -176,6 +181,9 @@ export class PublicSismosService {
       magnitudeType: evento.tipoMagnitud.codigo, depthKm: Number(evento.profundidadKm),
       latitude: Number(evento.latitud), longitude: Number(evento.longitud),
       location: evento.observacionReferencia || 'Ubicación no especificada',
+      country: evento.pais,
+      department: evento.departamento,
+      province: evento.provincia,
       municipality: evento.municipio ? { id: evento.municipio.idMunicipio, name: evento.municipio.nombre } : null,
       macroDistrict: evento.macrodistrito ? { id: evento.macrodistrito.idMacrodistrito, name: evento.macrodistrito.nombre } : null,
       source: fuente?.fuente?.nombre || 'Fuente no especificada', externalId: fuente?.identificadorExterno || null,

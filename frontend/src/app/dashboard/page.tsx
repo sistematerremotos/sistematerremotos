@@ -28,7 +28,7 @@ export default function DashboardPage() {
   }
 
   const isAdmin = user.roles?.includes('Administrador');
-  const isSismologo = user.roles?.includes('Sismólogo') || isAdmin;
+  const isSismologo = user.roles?.includes('Sismólogo');
 
   return (
     <ProtectedRoute>

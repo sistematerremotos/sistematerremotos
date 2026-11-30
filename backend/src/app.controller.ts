@@ -214,6 +214,26 @@ export class AppController {
             descripcion: 'Resumen del último sismo, sismo más grave y estadísticas del último mes',
           },
         ],
+        alertas_y_evacuacion: [
+          {
+            metodo: 'GET',
+            ruta: '/api/prevencion/alertas',
+            acceso: 'Público',
+            descripcion: 'Lista las alertas sísmicas activas y su cobertura territorial',
+          },
+          {
+            metodo: 'GET',
+            ruta: '/api/prevencion/puntos-evacuacion',
+            acceso: 'Público',
+            descripcion: 'Lista los puntos de evacuación activos y verificados',
+          },
+          {
+            metodo: 'POST',
+            ruta: '/api/prevencion/alertas',
+            acceso: 'Sismólogo',
+            descripcion: 'Emite una alerta y notifica a los ciudadanos suscritos',
+          },
+        ],
         reportes_ciudadanos: [
           {
             metodo: 'GET',

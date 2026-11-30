@@ -41,10 +41,13 @@ BEGIN
   END IF;
   FOR r IN SELECT * FROM osc_catalogo WHERE fuente='observatorio_san_calixto' ORDER BY enlace_detalle LOOP
     IF NOT EXISTS (SELECT 1 FROM sismos_fuentes sf WHERE sf.identificador_externo=r.enlace_detalle) THEN
-      INSERT INTO sismos (id_tipo_magnitud,id_estado_sismo,id_usuario_registro,fecha_hora_utc,magnitud,profundidad_km,latitud,longitud,observacion_referencia)
+      INSERT INTO sismos (id_tipo_magnitud,id_estado_sismo,id_usuario_registro,fecha_hora_utc,magnitud,profundidad_km,latitud,longitud,observacion_referencia,pais,departamento,provincia)
       VALUES (v_tipo,v_estado,v_usuario,
         (r.fecha_hora_registro AT TIME ZONE 'America/La_Paz' AT TIME ZONE 'UTC'),
-        r.magnitud,r.profundidad,r.latitud,r.longitud,left(r.region_base,255))
+        r.magnitud,r.profundidad,r.latitud,r.longitud,left(r.region_base,255),
+        CASE WHEN r.latitud BETWEEN -22.90 AND -9.60 AND r.longitud BETWEEN -69.70 AND -57.40 THEN 'Bolivia' ELSE 'Internacional' END,
+        CASE WHEN r.region_base ~ ',' THEN BTRIM(regexp_replace(r.region_base, '^.*,', '')) ELSE NULL END,
+        NULLIF(BTRIM((regexp_match(r.region_base, '^\s*Prov\.\s*([^,]+)', 'i'))[1]), ''))
       RETURNING id_sismo INTO v_sismo;
       INSERT INTO sismos_fuentes (id_sismo,id_fuente,identificador_externo,fecha_consulta,es_fuente_principal)
       VALUES (v_sismo,v_fuente,r.enlace_detalle,NOW(),TRUE);

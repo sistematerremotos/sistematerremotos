@@ -9,7 +9,7 @@ export class PrevencionService {
     if (q.desde && q.hasta && q.desde > q.hasta) throw new BadRequestException('La fecha inicial debe ser anterior o igual a la final');
     if (q.magnitudMin !== undefined && q.magnitudMax !== undefined && q.magnitudMin > q.magnitudMax) throw new BadRequestException('La magnitud mínima no puede superar la máxima');
     const params: any[] = [];
-    const where: string[] = ["es.nombre = 'Publicado'"];
+    const where: string[] = ["es.nombre = 'Publicado'", "s.pais = 'Bolivia'"];
     const add = (sql: string, value: any) => { params.push(value); where.push(sql.replace('?', `$${params.length}`)); };
     if (q.desde) add('s.fecha_hora_utc >= ?::date', q.desde);
     if (q.hasta) add("s.fecha_hora_utc < (?::date + interval '1 day')", q.hasta);
@@ -22,6 +22,38 @@ export class PrevencionService {
   }
   guias() { return this.db.query('SELECT g.id_guia AS "idGuia", g.titulo, g.contenido, f.nombre AS fase, f.orden FROM guias_prevencion g JOIN fases_prevencion f USING(id_fase) WHERE g.activa = true ORDER BY f.orden, g.id_guia'); }
   contactos() { return this.db.query('SELECT id_entidad AS id, nombre, area_soporte AS "areaSoporte", telefono FROM entidades_emergencia WHERE activa=true ORDER BY nombre'); }
+  alertasPublicas() {
+    return this.db.query(`
+      SELECT a.id_alerta AS "idAlerta", a.mensaje, a.cobertura_global AS "coberturaGlobal",
+             a.fecha_emision AS "fechaEmision", n.id_nivel_alerta AS "idNivelAlerta",
+             n.nombre AS nivel, e.nombre AS estado,
+             a.id_sismo AS "idSismo", s.magnitud::float AS magnitud,
+             COALESCE(array_remove(array_agg(DISTINCT m.nombre), NULL), '{}') AS macrodistritos
+      FROM alertas a
+      JOIN niveles_alerta n USING(id_nivel_alerta)
+      JOIN estados_alerta e USING(id_estado_alerta)
+      LEFT JOIN sismos s USING(id_sismo)
+      LEFT JOIN alertas_macrodistritos am USING(id_alerta)
+      LEFT JOIN macrodistritos m ON m.id_macrodistrito = am.id_macrodistrito
+      WHERE e.nombre = 'Activa'
+      GROUP BY a.id_alerta, n.id_nivel_alerta, n.nombre, e.nombre, s.magnitud
+      ORDER BY a.fecha_emision DESC
+    `);
+  }
+  puntosEvacuacion() {
+    return this.db.query(`
+      SELECT p.id_punto_evac AS "idPunto", p.nombre, p.direccion,
+             p.latitud::float AS latitud, p.longitud::float AS longitud,
+             p.capacidad_estimada AS capacidad, m.nombre AS macrodistrito,
+             e.nombre AS estado
+      FROM puntos_evac p
+      JOIN macrodistritos m USING(id_macrodistrito)
+      JOIN estados_punto_evac e USING(id_estado_punto)
+      WHERE p.activo = true AND e.nombre <> 'Desactivado'
+      ORDER BY m.nombre, p.nombre
+    `);
+  }
+  nivelesAlerta() { return this.db.query('SELECT id_nivel_alerta AS "idNivelAlerta", nombre FROM niveles_alerta ORDER BY id_nivel_alerta'); }
   contenidosAdmin() { return Promise.all([this.db.query('SELECT g.id_guia AS id, g.id_fase AS "idFase", g.titulo, g.contenido, g.activa, f.nombre AS fase FROM guias_prevencion g JOIN fases_prevencion f USING(id_fase) ORDER BY f.orden,g.id_guia'), this.db.query('SELECT id_entidad AS id, nombre, area_soporte AS "areaSoporte", telefono, activa FROM entidades_emergencia ORDER BY nombre')]).then(([guias,contactos])=>({guias,contactos})); }
   async guardarContenido(uid:number,d:any) {
     if (d.idContacto || d.nombre !== undefined) {

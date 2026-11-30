@@ -58,6 +58,9 @@ export class PrevencionController {
   @Get('prevencion/historial') historial(@Query() q: HistorialQueryDto) { return this.service.historial(q); }
   @Get('prevencion/guias') guias() { return this.service.guias(); }
   @Get('prevencion/contactos') contactos() { return this.service.contactos(); }
+  @Get('prevencion/alertas') alertas() { return this.service.alertasPublicas(); }
+  @Get('prevencion/puntos-evacuacion') puntosEvacuacion() { return this.service.puntosEvacuacion(); }
+  @Get('prevencion/niveles-alerta') nivelesAlerta() { return this.service.nivelesAlerta(); }
   @Get('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) contenidosAdmin() { return this.service.contenidosAdmin(); }
   @Post('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) guardarContenido(@CurrentUser('idUsuario') uid: number, @Body() dto: ContenidoDto) { return this.service.guardarContenido(uid, dto); }
   @Patch('prevencion/admin/contenidos') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) actualizarContenido(@Body() dto: ContenidoDto) { return this.service.actualizarContenido(dto); }
@@ -65,9 +68,5 @@ export class PrevencionController {
   @Get('prevencion/intensidades') intensidades() { return this.service.intensidades(); }
   @Get('prevencion/notificaciones') @UseGuards(JwtAuthGuard) notificaciones(@CurrentUser('idUsuario') id: number) { return this.service.notificaciones(id); }
   @Patch('prevencion/notificaciones/:id/leida') @UseGuards(JwtAuthGuard) leida(@CurrentUser('idUsuario') uid: number, @Param('id', ParseIntPipe) id: number) { return this.service.marcarLeida(uid, id); }
-  @Post('prevencion/reportes') @UseGuards(JwtAuthGuard) reporte(@CurrentUser('idUsuario') id: number, @Body() dto: ReporteDto) { return this.service.crearReporte(id, dto); }
-  @Get('prevencion/reportes/mios') @UseGuards(JwtAuthGuard) misReportes(@CurrentUser('idUsuario') id: number) { return this.service.misReportes(id); }
-  @Get('prevencion/reportes/pendientes') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO) pendientes() { return this.service.reportesPendientes(); }
-  @Patch('prevencion/reportes/:id/revision') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO) revisar(@CurrentUser('idUsuario') uid: number, @Param('id', ParseIntPipe) id: number, @Body() dto: RevisarDto) { return this.service.revisar(uid, id, dto); }
-  @Post('prevencion/alertas') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO, RoleName.ADMINISTRADOR, RoleName.OPERADOR) crearAlerta(@CurrentUser('idUsuario') uid: number, @Body() dto: AlertaDto) { return this.service.crearAlerta(uid, dto); }
+  @Post('prevencion/alertas') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO) crearAlerta(@CurrentUser('idUsuario') uid: number, @Body() dto: AlertaDto) { return this.service.crearAlerta(uid, dto); }
 }

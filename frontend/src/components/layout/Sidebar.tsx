@@ -17,7 +17,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
   }, [pathname]);
 
   const isAdmin = user?.roles?.includes('Administrador');
-  const isSismologo = user?.roles?.includes('Sismólogo') || isAdmin;
+  const isSismologo = user?.roles?.includes('Sismólogo');
 
   const navItemClass = (path: string) => {
     const isActive = pathname === path;
@@ -25,13 +25,6 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
       isActive
         ? 'bg-zinc-900 text-white'
         : 'text-zinc-700 hover:bg-zinc-100 hover:text-orange-600'
-    }`;
-  };
-
-  const chipClass = (path: string) => {
-    const isActive = pathname === path;
-    return `text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-      isActive ? 'bg-white/20 text-white' : 'bg-zinc-200 text-zinc-600'
     }`;
   };
 
@@ -66,7 +59,6 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 <li>
                   <Link href="/dashboard" onClick={onClose} className={navItemClass('/dashboard')}>
                     <span>Mi Panel</span>
-                    <span className={chipClass('/dashboard')}>Core</span>
                   </Link>
                 </li>
               )}
@@ -82,19 +74,16 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <li>
                 <Link href="/mapa" onClick={onClose} className={navItemClass('/mapa')}>
                   <span>Visor Cartográfico</span>
-                  <span className={chipClass('/mapa')}>S1</span>
                 </Link>
               </li>
               <li>
                 <Link href="/alertas" onClick={onClose} className={navItemClass('/alertas')}>
                   <span>Alertas y Evacuación</span>
-                  <span className={chipClass('/alertas')}>S2</span>
                 </Link>
               </li>
               <li>
                 <Link href="/prevencion" onClick={onClose} className={navItemClass('/prevencion')}>
                   <span>Guías Prevención</span>
-                  <span className={chipClass('/prevencion')}>S3</span>
                 </Link>
               </li>
             </ul>
@@ -110,13 +99,11 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 <li>
                   <Link href="/perfil" onClick={onClose} className={navItemClass('/perfil')}>
                     <span>Mi Perfil / Zonas</span>
-                    <span className={chipClass('/perfil')}>S5</span>
                   </Link>
                 </li>
                 <li>
                   <Link href="/reportar" onClick={onClose} className={navItemClass('/reportar')}>
                     <span>Reportar Percepción</span>
-                    <span className={chipClass('/reportar')}>S4</span>
                   </Link>
                 </li>
               </ul>
@@ -131,6 +118,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               </p>
               <ul className="space-y-1">
                 {isAdmin && (
+                  <>
                   <li>
                     <Link
                       href="/admin/usuarios"
@@ -138,16 +126,20 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                       className={navItemClass('/admin/usuarios')}
                     >
                       <span>Gestión de Cuentas</span>
-                      <span className={chipClass('/admin/usuarios')}>S5</span>
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/admin/prevencion" onClick={onClose} className={navItemClass('/admin/prevencion')}>
+                      <span>Contenido preventivo</span>
+                    </Link>
+                  </li>
+                  </>
                 )}
                 {isSismologo && (
                   <>
                     <li>
                       <Link href="/monitoreo" onClick={onClose} className={navItemClass('/monitoreo')}>
                         <span>Catálogo Sísmico</span>
-                        <span className={chipClass('/monitoreo')}>S7</span>
                       </Link>
                     </li>
                     {user?.roles?.includes('Sismólogo') && (
@@ -175,13 +167,11 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                     <li>
                       <Link href="/auditoria" onClick={onClose} className={navItemClass('/auditoria')}>
                         <span>Auditoría Ciudadana</span>
-                        <span className={chipClass('/auditoria')}>S4</span>
                       </Link>
                     </li>
                     <li>
                       <Link href="/estadisticas" onClick={onClose} className={navItemClass('/estadisticas')}>
                         <span>Reportes Estadísticos</span>
-                        <span className={chipClass('/estadisticas')}>S6</span>
                       </Link>
                     </li>
                   </>

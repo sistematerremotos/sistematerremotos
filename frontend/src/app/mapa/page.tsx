@@ -8,23 +8,23 @@ import { apiFetch } from '../../lib/api';
 
 const SeismicMap = dynamic(() => import('../../components/mapa/SeismicMap'), { ssr: false, loading: () => <div className="h-[520px] animate-pulse bg-zinc-100" /> });
 type Catalogo = { eventos: PublicSismo[]; mapaEventos: PublicSismo[]; paginacion: { pagina: number; limite: number; total: number; totalPaginas: number }; mapaTruncado: boolean };
-type Territorios = { municipios: Array<{ idMunicipio: number; nombre: string }>; macrodistritos: Array<{ idMacrodistrito: number; idMunicipio: number; nombre: string }> };
+type Territorios = { municipios: Array<{ idMunicipio: number; nombre: string }>; macrodistritos: Array<{ idMacrodistrito: number; idMunicipio: number; nombre: string }>; departamentos: Array<{ nombre: string }>; provincias: Array<{ nombre: string; departamento: string }> };
 const vacio: Catalogo = { eventos: [], mapaEventos: [], paginacion: { pagina: 1, limite: 10, total: 0, totalPaginas: 1 }, mapaTruncado: false };
 const fechaBot = (fecha: string) => new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/La_Paz' }).format(new Date(fecha));
 const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function MapaPage() {
   const [catalogo, setCatalogo] = useState<Catalogo>(vacio);
-  const [territorios, setTerritorios] = useState<Territorios>({ municipios: [], macrodistritos: [] });
+  const [territorios, setTerritorios] = useState<Territorios>({ municipios: [], macrodistritos: [], departamentos: [], provincias: [] });
   const [seleccion, setSeleccion] = useState<PublicSismo | null>(null);
   const [reportes, setReportes] = useState<ReporteValidado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const [filtros, setFiltros] = useState({ ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
+  const [filtros, setFiltros] = useState({ ubicacion: '', departamento: 'La Paz', provincia: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' });
 
   async function cargar(pagina = 1, limpiar = false) {
     setCargando(true); setError('');
-    const valores = limpiar ? { ubicacion: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' } : filtros;
+    const valores = limpiar ? { ubicacion: '', departamento: 'La Paz', provincia: '', idMunicipio: '', idMacrodistrito: '', fechaDesde: '', fechaHasta: '', magnitudMin: '', magnitudMax: '' } : filtros;
     if (limpiar) setFiltros(valores);
     const params = new URLSearchParams({ pagina: String(pagina), limite: '10' });
     Object.entries(valores).forEach(([k, v]) => v && params.set(k, v));
@@ -35,7 +35,7 @@ export default function MapaPage() {
 
   useEffect(() => {
     cargar();
-    apiFetch<Territorios>('/public/sismos/territorios').then(setTerritorios).catch(() => setTerritorios({ municipios: [], macrodistritos: [] }));
+    apiFetch<Territorios>('/public/sismos/territorios').then(setTerritorios).catch(() => setTerritorios({ municipios: [], macrodistritos: [], departamentos: [], provincias: [] }));
     apiFetch<ReporteValidado[]>('/public/reportes').then(setReportes).catch(() => setReportes([]));
     // La carga inicial debe ejecutarse una sola vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,7 +45,8 @@ export default function MapaPage() {
   const reportesVisibles = useMemo(() => {
     // Los reportes MMI no tienen magnitud instrumental; mostrarlos bajo ese
     // filtro mezclaría dos criterios incompatibles.
-    if (filtros.magnitudMin || filtros.magnitudMax) return [];
+    if (filtros.magnitudMin || filtros.magnitudMax || filtros.provincia) return [];
+    if (filtros.departamento && filtros.departamento !== 'La Paz') return [];
 
     const macrodistritoSeleccionado = territorios.macrodistritos.find(
       (x) => String(x.idMacrodistrito) === filtros.idMacrodistrito,
@@ -79,6 +80,8 @@ export default function MapaPage() {
       <aside className="space-y-5">
         <form onSubmit={enviar} className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
           <h2 className="font-bold">Filtros de búsqueda</h2>
+          <label className="block text-sm font-semibold">Departamento<select value={filtros.departamento} onChange={(e) => setFiltros({ ...filtros, departamento: e.target.value, provincia: '' })} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Toda Bolivia</option>{territorios.departamentos.map((x) => <option key={x.nombre} value={x.nombre}>{x.nombre}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Provincia<select value={filtros.provincia} onChange={(e) => campo('provincia', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Todas</option>{territorios.provincias.filter((x) => !filtros.departamento || x.departamento === filtros.departamento).map((x) => <option key={`${x.departamento}-${x.nombre}`} value={x.nombre}>{x.nombre}</option>)}</select></label>
           <label className="block text-sm font-semibold">Municipio<select value={filtros.idMunicipio} onChange={(e) => setFiltros({ ...filtros, idMunicipio: e.target.value, idMacrodistrito: '' })} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal"><option value="">Todos</option>{territorios.municipios.map((x) => <option key={x.idMunicipio} value={x.idMunicipio}>{x.nombre}</option>)}</select></label>
           <label className="block text-sm font-semibold">Macrodistrito<select value={filtros.idMacrodistrito} onChange={(e) => campo('idMacrodistrito', e.target.value)} disabled={!filtros.idMunicipio} className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal disabled:bg-zinc-100"><option value="">Todos</option>{territorios.macrodistritos.filter((x) => String(x.idMunicipio) === filtros.idMunicipio).map((x) => <option key={x.idMacrodistrito} value={x.idMacrodistrito}>{x.nombre}</option>)}</select></label>
           <label className="block text-sm font-semibold">Referencia textual<input value={filtros.ubicacion} onChange={(e) => campo('ubicacion', e.target.value)} placeholder="Ej. noreste de La Paz" className="mt-1 w-full rounded-lg border border-zinc-300 p-2.5 font-normal" /></label>

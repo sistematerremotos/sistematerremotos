@@ -54,6 +54,15 @@ export class Sismo {
   @Column({ name: 'observacion_referencia', length: 255, nullable: true })
   observacionReferencia: string;
 
+  @Column({ length: 100, default: 'Bolivia' })
+  pais: string;
+
+  @Column({ length: 100, nullable: true })
+  departamento: string | null;
+
+  @Column({ length: 150, nullable: true })
+  provincia: string | null;
+
   @Column({ name: 'fecha_registro', type: 'timestamp', default: () => 'NOW()' })
   fechaRegistro: Date;
 

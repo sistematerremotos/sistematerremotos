@@ -135,10 +135,10 @@ export default function EstadisticasPublicasPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <p className="text-xs text-zinc-500 mb-1">Acceso público · Sprint 7</p>
+          <p className="text-xs text-zinc-500 mb-1">Acceso público</p>
           <h1 className="text-2xl font-bold text-zinc-900">Estadísticas de actividad sísmica</h1>
           <p className="text-sm text-zinc-500">
-            Indicadores del municipio de La Paz calculados con los eventos oficiales en estado “Publicado” y los reportes
+            Indicadores de Bolivia calculados con los eventos del catálogo en estado “Publicado” y los reportes
             ciudadanos de intensidad percibida.
           </p>
         </div>

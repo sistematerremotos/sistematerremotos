@@ -86,6 +86,8 @@ switch ($opcion) {
         if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de prevención sísmica.' }
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\10-migration-informes-estadisticos.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de informes estadísticos.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\11-migration-clasificacion-geografica.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la clasificación geográfica.' }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot $root.Path
         if ($LASTEXITCODE -ne 0) { throw 'Falló la importación del historial sísmico.' }
         Write-Host "[OK] Semilla, CU-03 e historial sísmico recargados." -ForegroundColor Green
@@ -124,6 +126,8 @@ switch ($opcion) {
         if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de prevención sísmica.' }
         & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\10-migration-informes-estadisticos.sql"
         if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de informes estadísticos.' }
+        & $psqlPath -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$root\database\11-migration-clasificacion-geografica.sql"
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la clasificación geográfica.' }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot $root.Path
         if ($LASTEXITCODE -ne 0) { throw 'Falló la importación del historial sísmico.' }
 
