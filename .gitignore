@@ -28,6 +28,7 @@ PLAN_MEJORAS.md
 logs/
 *.log
 backups/
+backend/storage/
 /tmp/pdfdeps/
 /tmp/pdfs/
 

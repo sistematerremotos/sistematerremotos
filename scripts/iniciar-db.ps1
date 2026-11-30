@@ -90,6 +90,14 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "[OK] Prevención sísmica preparada." -ForegroundColor Green
 
+Write-Host "Aplicando la migración de informes estadísticos..." -ForegroundColor Yellow
+& $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\10-migration-informes-estadisticos.sql"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] La migración de informes estadísticos no pudo aplicarse." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[OK] Informes estadísticos preparados." -ForegroundColor Green
+
 Write-Host "[5/5] Importando el catálogo histórico del Observatorio San Calixto..." -ForegroundColor Yellow
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\importar-historial-sismico.ps1" -ProjectRoot (Resolve-Path "$PSScriptRoot\..").Path
 if ($LASTEXITCODE -ne 0) {
