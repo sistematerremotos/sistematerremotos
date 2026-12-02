@@ -35,6 +35,7 @@ const migrations = [
   '12-migration-seguridad-supabase.sql',
   '13-reemplazo-catalogo-demostracion.sql',
   '14-sprint-2-puntos-evacuacion.sql',
+  '15-prevencion-comunidad.sql',
 ];
 
 function dbClient() {

@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, PrimaryColumn, Column } from "typeorm";
-// El esquema se instala con database/08-prevencion-comunidad.sql; synchronize sigue en false.
+// El esquema se instala con database/15-prevencion-comunidad.sql; synchronize sigue en false.
 @Entity({ schema: "prevencion_comunidad", name: "checklist_items" })
 export class ChecklistItemEntity {
   @PrimaryGeneratedColumn("uuid") id: string;

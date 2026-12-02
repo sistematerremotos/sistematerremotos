@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { PreventionModule } from '../../features/prevention';
 
 export default function PrevencionPage() {
   const [eventos, setEventos] = useState<any[]>([]);
@@ -100,6 +101,8 @@ export default function PrevencionPage() {
         return <section key={fase} className="flex flex-col rounded-lg border border-zinc-200 p-4"><h2 className="font-bold text-zinc-900 mb-3 flex items-center gap-2"><span aria-hidden="true">{icon}</span>{fase}</h2><Image src={`/guias/ilustracion-${image}.png`} width={1536} height={1024} alt={`Ilustración de prevención sísmica: ${fase.toLowerCase()}`} className="mb-4 h-36 w-full rounded-lg object-cover" loading="lazy"/><div className="mb-4 flex-1 space-y-4">{faseGuias.length ? faseGuias.map((g: any) => <article key={g.idGuia}><h3 className="text-sm font-semibold">{g.titulo}</h3><p className="text-sm text-zinc-600 mt-1">{g.contenido}</p></article>) : <p className="text-sm text-zinc-600">Descarga el manual para consultar esta guía sin conexión.</p>}</div><a href={`/guias/guia-${slug}.pdf`} download className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-orange-300 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-500/20">Descargar guía {fase.toLowerCase()} (PDF)</a></section>;
       })}</div>
     </Card>
+
+    <PreventionModule showSessionControls={false} />
 
     <Card title="Contactos de emergencia" subtitle="Directorio institucional de atención ante sismos.">
       {contactos.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{contactos.map((c: any, idx: number) => <div key={c.id ?? c.idContacto ?? idx} className="rounded-lg border border-zinc-200 p-3 text-sm"><p className="font-semibold text-zinc-900">{c.nombre}</p>{c.areaSoporte && <p className="text-xs text-zinc-600 mt-0.5">{c.areaSoporte}</p>}<p className="text-xs font-medium text-orange-700 mt-1">{c.telefono || 'Sin teléfono'}</p></div>)}</div> : <p className="text-sm text-zinc-500">No hay contactos de emergencia publicados.</p>}

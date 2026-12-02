@@ -135,6 +135,13 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "Error aplicando puntos de evacuacion." -ForegroundColor Red
     exit 1
 }
+
+Write-Host "Aplicando prevencion comunitaria..." -ForegroundColor Cyan
+& $psqlPath -w -v ON_ERROR_STOP=1 -U $dbUser -h $dbHost -p $dbPort -d $dbName -f "$dbDir\15-prevencion-comunidad.sql"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Error aplicando prevencion comunitaria." -ForegroundColor Red
+    exit 1
+}
 Write-Host "[OK] Catálogo académico disponible para las consultas y el mapa." -ForegroundColor Green
 
 Write-Host "`n========================================================" -ForegroundColor Cyan

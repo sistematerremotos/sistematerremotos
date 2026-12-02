@@ -246,6 +246,26 @@ export class AppController {
             descripcion: 'Registra y actualiza puntos de evacuación georreferenciados',
           },
         ],
+        prevencion_comunitaria: [
+          {
+            metodo: 'GET',
+            ruta: '/api/prevencion/comunidad/zones',
+            acceso: 'Público',
+            descripcion: 'Catálogo de macrodistritos para actividades y foro comunitario',
+          },
+          {
+            metodo: 'GET/POST',
+            ruta: '/api/prevencion/comunidad/topics',
+            acceso: 'Lectura pública; escritura para ciudadanos y administradores',
+            descripcion: 'Foro ciudadano de prevención organizado por macrodistrito',
+          },
+          {
+            metodo: 'GET/POST/PATCH',
+            ruta: '/api/prevencion/comunidad/activities',
+            acceso: 'Lectura pública; gestión para administradores',
+            descripcion: 'Actividades, inscripciones, voluntariado y asistencia comunitaria',
+          },
+        ],
         reportes_ciudadanos: [
           {
             metodo: 'GET',

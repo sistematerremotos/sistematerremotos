@@ -65,7 +65,9 @@ export async function apiFetch<T = any>(
     const errorMsg = Array.isArray(data.message)
       ? data.message.join(', ')
       : data.message || `Error del servidor (${response.status})`;
-    throw new Error(errorMsg);
+    const error = new Error(errorMsg) as Error & { status: number };
+    error.status = response.status;
+    throw error;
   }
 
   return data as T;
