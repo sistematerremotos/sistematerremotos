@@ -14,7 +14,7 @@ export default function PrevencionPage() {
   const [contactos, setContactos] = useState<any[]>([]);
   const [macrodistritos, setMacrodistritos] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'Todas' | 'Antes' | 'Durante' | 'Después'>('Todas');
-  const [q, setQ] = useState({ desde: '', hasta: '', magnitudMin: '', magnitudMax: '', ubicacion: '', municipio: '', idMacrodistrito: '' });
+  const [q, setQ] = useState({ desde: '', hasta: '', magnitudMin: '', magnitudMax: '', ubicacion: '',  idMacrodistrito: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -48,7 +48,7 @@ export default function PrevencionPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `historial-sismico${q.municipio ? `-${q.municipio.toLowerCase().replace(/\s+/g, '-')}` : ''}.csv`;
+    a.download = `historial-sismico.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -66,7 +66,7 @@ export default function PrevencionPage() {
         <label className="text-xs text-zinc-600">Magnitud mínima<input type="number" step="0.1" min="0" value={q.magnitudMin} onChange={e=>setQ({...q,magnitudMin:e.target.value})} className="mt-1 block w-full min-h-11 rounded border px-3 text-sm" /></label>
         <label className="text-xs text-zinc-600">Magnitud máxima<input type="number" step="0.1" min="0" value={q.magnitudMax} onChange={e=>setQ({...q,magnitudMax:e.target.value})} className="mt-1 block w-full min-h-11 rounded border px-3 text-sm" /></label>
         <label className="text-xs text-zinc-600">Macrodistrito<select value={q.idMacrodistrito} onChange={e=>setQ({...q,idMacrodistrito:e.target.value})} className="mt-1 block w-full min-h-[44px] rounded border bg-white px-3 text-sm"><option value="">Todos</option>{macrodistritos.map((m: any) => <option key={m.idMacrodistrito} value={m.idMacrodistrito}>{m.nombre}</option>)}</select></label>
-        <label className="text-xs text-zinc-600">Municipio<select value={q.municipio} onChange={e=>setQ({...q,municipio:e.target.value})} className="mt-1 block w-full min-h-[44px] rounded border bg-white px-3 text-sm"><option value="">Todos</option><option value="La Paz">La Paz</option><option value="El Alto">El Alto</option><option value="Palca">Palca</option><option value="Mecapaca">Mecapaca</option><option value="Achocalla">Achocalla</option><option value="Viacha">Viacha</option><option value="Laja">Laja</option></select></label>
+        
         <label className="text-xs text-zinc-600">Ubicación<input value={q.ubicacion} onChange={e=>setQ({...q,ubicacion:e.target.value})} placeholder="Ej. La Paz" className="mt-1 block w-full min-h-[44px] rounded border px-3 text-sm" /></label>
         <div className="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center gap-3"><Button type="submit" variant="accent">Aplicar filtros</Button><Button type="button" variant="outline" onClick={exportCsv} disabled={!eventos.length}>Exportar CSV</Button><span className="text-xs text-zinc-500">{eventos.length ? `Se muestran ${eventos.length} de ${eventos[0].totalDisponibles} eventos coincidentes.` : 'Hasta 200 eventos por consulta.'} Hora local de Bolivia (BOT).</span></div>
       </form>
