@@ -179,7 +179,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 {(isSismologo || isAdmin) && (
                   <li>
                     <Link href="/estadisticas/informes" onClick={onClose} className={navItemClass('/estadisticas/informes')}>
-                      <span>Historial de Informes Estadísticos</span>
+                      <span>Informes Estadísticos</span>
                     </Link>
                   </li>
                 )}
