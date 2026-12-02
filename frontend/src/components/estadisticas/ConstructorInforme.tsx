@@ -19,7 +19,13 @@ import {
 
 export interface CabeceraInforme {
   titulo: string;
-  tipoInforme: 'TECNICO' | 'ADMINISTRATIVO';
+  tipoInforme:
+    | 'ACTIVIDAD'
+    | 'GEOGRAFICO'
+    | 'PROFUNDIDAD'
+    | 'CIUDADANOS'
+    | 'COMPARATIVO'
+    | 'INTEGRAL';
   periodo: string;
   responsable?: string;
   filtros: string[];
