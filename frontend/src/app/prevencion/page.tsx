@@ -1,6 +1,6 @@
 'use client';
 
-import { PreventionModule } from '../../features/prevention';
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -57,7 +57,6 @@ export default function PrevencionPage() {
     <header><p className="text-xs font-semibold uppercase tracking-wide text-orange-600">Sprint 4 · Grupo 3</p><h1 className="text-2xl font-bold text-zinc-900">Prevención sísmica</h1><p className="text-sm text-zinc-600">Guías preventivas y consulta de recurrencia sísmica regional.</p><nav aria-label="Acceso a alertas activas" className="mt-3"><Link href="/alertas" className="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800">Ver alertas activas</Link></nav><p className="mt-2 text-xs text-zinc-500">Historial enlazado al catálogo de boletines del Observatorio San Calixto.</p></header>
     {error && <div role="status" className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm">{error}</div>}
 
-    <PreventionModule showSessionControls={false} />
 
     <details className="rounded-lg border border-zinc-200 bg-white p-4"><summary className="cursor-pointer font-semibold min-h-[44px]">Consultar historial sísmico</summary>
     <Card title="Historial sísmico" subtitle="Eventos publicados y revisados. Filtra por fecha, magnitud o ubicación.">
