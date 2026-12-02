@@ -1,12 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { ProtectedRoute } from '../../../components/auth/ProtectedRoute';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { apiFetch } from '../../../lib/api';
+
+const LocationPickerMap = dynamic(() => import('../../../components/mapa/EvacuationMap'), {
+  ssr: false,
+  loading: () => <div className="h-[420px] animate-pulse rounded-lg bg-zinc-100" />,
+});
 
 interface TipoMagnitud {
   idTipoMagnitud: number;
@@ -125,6 +131,9 @@ export default function NuevoSismoPage() {
     if (!fechaUtc) {
       throw new Error('La fecha y hora del evento no es válida');
     }
+    if (!form.latitud || !form.longitud) {
+      throw new Error('Seleccione la ubicación del epicentro haciendo clic en el mapa');
+    }
 
     return {
       fechaHoraUtc: fechaUtc,
@@ -198,6 +207,11 @@ export default function NuevoSismoPage() {
   const handleConfirmDuplicate = async () => {
     setError(null);
     await registerEvent(true);
+  };
+
+  const seleccionarEpicentro = (latitud: number, longitud: number) => {
+    setForm((current) => ({ ...current, latitud: String(latitud), longitud: String(longitud) }));
+    setCandidatos([]);
   };
 
   return (
@@ -337,29 +351,29 @@ export default function NuevoSismoPage() {
 
             <Card
               title="Localización del epicentro"
-              subtitle="Coordenadas geográficas WGS 84 (EPSG:4326) y profundidad focal en kilómetros."
+              subtitle="Haga clic sobre el mapa para fijar el epicentro. Las coordenadas WGS 84 se completarán automáticamente."
             >
+              <div className="mb-5 space-y-2">
+                <LocationPickerMap
+                  seleccion={form.latitud && form.longitud ? { latitud: Number(form.latitud), longitud: Number(form.longitud) } : null}
+                  onPick={seleccionarEpicentro}
+                  altura="h-[420px]"
+                />
+                <p className="text-xs text-zinc-500">Puede acercar el mapa y volver a hacer clic para corregir la posición antes de registrar el evento.</p>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-x-5">
                 <Input
-                  label="Latitud"
-                  type="number"
-                  min="-90"
-                  max="90"
-                  step="0.000001"
-                  placeholder="Ej. -16.495000"
+                  label="Latitud seleccionada"
                   value={form.latitud}
-                  onChange={(e) => updateField('latitud', e.target.value)}
+                  placeholder="Seleccione un punto en el mapa"
+                  readOnly
                   required
                 />
                 <Input
-                  label="Longitud"
-                  type="number"
-                  min="-180"
-                  max="180"
-                  step="0.000001"
-                  placeholder="Ej. -68.133600"
+                  label="Longitud seleccionada"
                   value={form.longitud}
-                  onChange={(e) => updateField('longitud', e.target.value)}
+                  placeholder="Seleccione un punto en el mapa"
+                  readOnly
                   required
                 />
                 <Input
