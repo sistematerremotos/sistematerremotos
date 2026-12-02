@@ -11,7 +11,6 @@ import { CrearInformeDto, FiltrosInformesDto } from './dto/informes.dto';
 import { EstadisticasService, validarFechaIso } from './estadisticas.service';
 import { ExportacionService, FORMATOS, Formato } from './exportacion.service';
 import { InformesStorageService } from './informes-storage.service';
-import { construirAnalisis } from './interpretacion.util';
 
 const SELECT_INFORME = `
   SELECT i.id_informe AS "idInforme",
@@ -90,7 +89,7 @@ export class InformesService {
   private validar(dto: CrearInformeDto, roles: any[]): void {
     const sismologo = this.esSismologo(roles);
     if (!sismologo) {
-      throw new ForbiddenException('El Administrador tiene acceso de solo lectura: no puede generar informes');
+      throw new ForbiddenException('Solo el Sismólogo puede generar informes');
     }
     if (dto.tipoInforme === 'TECNICO' && !sismologo) {
       throw new ForbiddenException('Solo el Sismólogo puede elaborar informes técnicos');
@@ -139,30 +138,11 @@ export class InformesService {
   // RF7.04 - Previsualizar y crear
   // ------------------------------------------------------------------
 
-  /** Nombres de municipio y macrodistrito (solo lectura) para redactar el análisis. */
-  private async nombresTerritorio(dto: CrearInformeDto): Promise<{ municipio: string | null; macrodistrito: string | null }> {
-    const [mu] = dto.idMunicipio
-      ? await this.dataSource.query(`SELECT nombre FROM municipios WHERE id_municipio = $1`, [dto.idMunicipio])
-      : [];
-    const [md] = dto.idMacrodistrito
-      ? await this.dataSource.query(`SELECT nombre FROM macrodistritos WHERE id_macrodistrito = $1`, [dto.idMacrodistrito])
-      : [];
-    return { municipio: mu?.nombre ?? null, macrodistrito: md?.nombre ?? null };
-  }
-
-  /**
-   * Calcula resultados con los parámetros indicados sin guardar nada.
-   * Incluye el análisis redactado (interpretación por gráfico, resumen ejecutivo
-   * y borrador de conclusiones) para construir el informe en pantalla.
-   */
+  /** Calcula resultados con los parámetros indicados sin guardar nada. */
   async previsualizar(dto: CrearInformeDto, roles: any[]) {
     this.validar(dto, roles);
-    const [resultados, territorio] = await Promise.all([
-      this.estadisticas.resultadosPorTipo(dto.tipoEstadistica, this.filtros(dto)),
-      this.nombresTerritorio(dto),
-    ]);
-    const analisis = construirAnalisis({ ...dto, ...territorio }, resultados);
-    return { parametros: dto, resultados, analisis };
+    const resultados = await this.estadisticas.resultadosPorTipo(dto.tipoEstadistica, this.filtros(dto));
+    return { parametros: dto, resultados };
   }
 
   async crear(dto: CrearInformeDto, idUsuario: number, roles: any[]) {
@@ -247,18 +227,16 @@ export class InformesService {
         [id],
       ),
     ]);
-    const analisis = construirAnalisis(informe, resultados);
-    return { ...informe, resultados, documentos, analisis };
+    return { ...informe, resultados, documentos };
   }
 
   // ------------------------------------------------------------------
   // RF7.05 - Exportación y descarga
   // ------------------------------------------------------------------
 
-  /** @param secciones gráficos a incluir en el documento; si se omite, se incluyen todos. */
-  async exportar(id: number, formato: Formato, idUsuario: number, roles: any[], secciones?: string[]) {
+  async exportar(id: number, formato: Formato, idUsuario: number, roles: any[]) {
     if (!this.esSismologo(roles)) {
-      throw new ForbiddenException('El Administrador solo puede descargar documentos ya generados');
+      throw new ForbiddenException('Solo el Sismólogo puede generar nuevas exportaciones');
     }
     const informe = await this.buscar(id);
     this.verificarAcceso(informe.idUsuarioResponsable, idUsuario, roles);
@@ -268,7 +246,7 @@ export class InformesService {
       this.filtros(informe),
       true,
     );
-    const buffer = await this.exportacion.generar(formato, informe, resultados, secciones);
+    const buffer = await this.exportacion.generar(formato, informe, resultados);
     const { ext, mime } = FORMATOS[formato];
 
     const archivo = `informe-${id}-${Date.now()}.${ext}`;
