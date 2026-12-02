@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PrevencionController } from './prevencion.controller';
 import { PrevencionService } from './prevencion.service';
+import { ComunidadModule } from './comunidad/comunidad.module';
 
-@Module({ controllers: [PrevencionController], providers: [PrevencionService] })
+@Module({
+  imports: [ComunidadModule],
+  controllers: [PrevencionController],
+  providers: [PrevencionService],
+})
 export class PrevencionModule {}
