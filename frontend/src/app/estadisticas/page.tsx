@@ -144,7 +144,7 @@ export default function EstadisticasPublicasPage() {
         </div>
         {puedeInformes && (
           <Link href="/estadisticas/informes">
-            <Button variant="accent">Generar informes →</Button>
+            <Button variant="accent">Generar informes prueba →</Button>
           </Link>
         )}
       </div>
