@@ -102,6 +102,11 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                   </Link>
                 </li>
                 <li>
+                  <Link href="/notificaciones" onClick={onClose} className={navItemClass('/notificaciones')}>
+                    <span>Mis Notificaciones</span>
+                  </Link>
+                </li>
+                <li>
                   <Link href="/reportar" onClick={onClose} className={navItemClass('/reportar')}>
                     <span>Reportar Percepción</span>
                   </Link>

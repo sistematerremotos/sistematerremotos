@@ -22,7 +22,7 @@ export class PrevencionService {
   }
   guias() { return this.db.query('SELECT g.id_guia AS "idGuia", g.titulo, g.contenido, f.nombre AS fase, f.orden FROM guias_prevencion g JOIN fases_prevencion f USING(id_fase) WHERE g.activa = true ORDER BY f.orden, g.id_guia'); }
   contactos() { return this.db.query('SELECT id_entidad AS id, nombre, area_soporte AS "areaSoporte", telefono FROM entidades_emergencia WHERE activa=true ORDER BY nombre'); }
-  alertasPublicas() {
+  alertasPublicas(incluirCerradas = false) {
     return this.db.query(`
       SELECT a.id_alerta AS "idAlerta", a.mensaje, a.cobertura_global AS "coberturaGlobal",
              a.titulo,
@@ -36,10 +36,10 @@ export class PrevencionService {
       LEFT JOIN sismos s USING(id_sismo)
       LEFT JOIN alertas_macrodistritos am USING(id_alerta)
       LEFT JOIN macrodistritos m ON m.id_macrodistrito = am.id_macrodistrito
-      WHERE e.nombre = 'Activa'
+      WHERE ($1::boolean OR e.nombre = 'Activa')
       GROUP BY a.id_alerta, n.id_nivel_alerta, n.nombre, e.nombre, s.magnitud
       ORDER BY a.fecha_emision DESC
-    `);
+    `, [incluirCerradas]);
   }
   puntosEvacuacion() {
     return this.db.query(`
@@ -147,5 +147,19 @@ export class PrevencionService {
       const count = await manager.query('SELECT COUNT(*)::int AS total FROM notificaciones WHERE id_alerta=$1', [alertId]);
       return { idAlerta: alertId, notificacionesCreadas: count[0].total };
     });
+  }
+  async cerrarAlerta(uid: number, id: number) {
+    const rows = await this.db.query(`UPDATE alertas
+      SET id_estado_alerta=(SELECT id_estado_alerta FROM estados_alerta WHERE nombre='Cerrada'), fecha_cierre=NOW()
+      WHERE id_alerta=$1 AND id_estado_alerta=(SELECT id_estado_alerta FROM estados_alerta WHERE nombre='Activa')
+      RETURNING id_alerta AS "idAlerta", fecha_cierre AS "fechaCierre"`, [id]);
+    if (!rows.length) {
+      const exists = await this.db.query('SELECT 1 FROM alertas WHERE id_alerta=$1', [id]);
+      if (!exists.length) throw new NotFoundException('Alerta no encontrada');
+      throw new ConflictException('La alerta ya se encuentra cerrada');
+    }
+    await this.db.query(`UPDATE notificaciones SET mensaje='ALERTA CERRADA: ' || mensaje
+      WHERE id_alerta=$1 AND leida=false`, [id]);
+    return { ...rows[0], estado: 'Cerrada', cerradaPor: uid };
   }
 }

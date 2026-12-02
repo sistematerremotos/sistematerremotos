@@ -240,6 +240,18 @@ export class AppController {
             descripcion: 'Emite una alerta y notifica a los ciudadanos suscritos',
           },
           {
+            metodo: 'PATCH',
+            ruta: '/api/prevencion/alertas/:id/cerrar',
+            acceso: 'Sismólogo',
+            descripcion: 'Cierra una alerta activa y la conserva en el historial',
+          },
+          {
+            metodo: 'GET/PATCH',
+            ruta: '/api/prevencion/notificaciones',
+            acceso: 'Autenticado',
+            descripcion: 'Consulta la bandeja personal y permite marcar avisos como leídos',
+          },
+          {
             metodo: 'POST/PATCH',
             ruta: '/api/prevencion/admin/puntos-evacuacion',
             acceso: 'Administrador',

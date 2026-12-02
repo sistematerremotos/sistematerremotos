@@ -262,6 +262,7 @@ function ContenidoInformes() {
       {exito && <div className={alertaOk}>{exito}</div>}
 
       {esSismologo && (
+      <>
       <Card title="Nuevo informe">
         <form onSubmit={guardar}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4">
@@ -345,6 +346,7 @@ function ContenidoInformes() {
           <VistaResultados resultados={vistaPrevia} />
         </div>
       )}
+      </>
       )}
 
       {!esSismologo && (

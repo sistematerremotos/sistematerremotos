@@ -69,7 +69,7 @@ export class PrevencionController {
   @Get('prevencion/historial') historial(@Query() q: HistorialQueryDto) { return this.service.historial(q); }
   @Get('prevencion/guias') guias() { return this.service.guias(); }
   @Get('prevencion/contactos') contactos() { return this.service.contactos(); }
-  @Get('prevencion/alertas') alertas() { return this.service.alertasPublicas(); }
+  @Get('prevencion/alertas') alertas(@Query('incluirCerradas') incluirCerradas?: string) { return this.service.alertasPublicas(incluirCerradas === 'true'); }
   @Get('prevencion/puntos-evacuacion') puntosEvacuacion() { return this.service.puntosEvacuacion(); }
   @Get('prevencion/niveles-alerta') nivelesAlerta() { return this.service.nivelesAlerta(); }
   @Get('prevencion/admin/puntos-evacuacion') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) puntosAdmin() { return this.service.puntosAdmin(); }
@@ -83,4 +83,5 @@ export class PrevencionController {
   @Get('prevencion/notificaciones') @UseGuards(JwtAuthGuard) notificaciones(@CurrentUser('idUsuario') id: number) { return this.service.notificaciones(id); }
   @Patch('prevencion/notificaciones/:id/leida') @UseGuards(JwtAuthGuard) leida(@CurrentUser('idUsuario') uid: number, @Param('id', ParseIntPipe) id: number) { return this.service.marcarLeida(uid, id); }
   @Post('prevencion/alertas') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO) crearAlerta(@CurrentUser('idUsuario') uid: number, @Body() dto: AlertaDto) { return this.service.crearAlerta(uid, dto); }
+  @Patch('prevencion/alertas/:id/cerrar') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.SISMOLOGO) cerrarAlerta(@CurrentUser('idUsuario') uid: number, @Param('id', ParseIntPipe) id: number) { return this.service.cerrarAlerta(uid, id); }
 }
