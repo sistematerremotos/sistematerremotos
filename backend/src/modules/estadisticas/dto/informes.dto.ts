@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayUnique,
+  IsArray,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -12,6 +14,7 @@ import {
   Min,
 } from 'class-validator';
 import { CLASIFICACIONES, Clasificacion } from './filtros-estadisticas.dto';
+import { SECCIONES_IDS } from '../secciones-informe';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -101,4 +104,16 @@ export class ExportarInformeDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
   @IsIn(['PDF', 'CSV', 'XLSX'], { message: 'El formato debe ser PDF, CSV o XLSX' })
   formato: 'PDF' | 'CSV' | 'XLSX';
+}
+
+/**
+ * Cuerpo opcional al exportar: qué gráficos (secciones) incluir en el documento.
+ * Si se omite, se incluyen todos. No se guarda en la base de datos.
+ */
+export class SeccionesInformeDto {
+  @IsOptional()
+  @IsArray({ message: 'Las secciones deben enviarse como lista' })
+  @ArrayUnique()
+  @IsIn(SECCIONES_IDS, { each: true, message: 'Alguna sección del informe no es válida' })
+  secciones?: string[];
 }

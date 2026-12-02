@@ -131,6 +131,18 @@ export default function EstadisticasPublicasPage() {
   const variacionMag = comparativo?.variaciones.variacionMagnitudPromedio;
   const signo = (n: number) => (n > 0 ? '+' : '');
 
+  const enlaceInformes = (() => {
+    const params = new URLSearchParams();
+    if (aplicados.fechaDesde) params.set('periodoInicio', aplicados.fechaDesde);
+    if (aplicados.fechaHasta) params.set('periodoFin', aplicados.fechaHasta);
+    if (aplicados.idMacrodistrito) params.set('idMacrodistrito', aplicados.idMacrodistrito);
+    if (aplicados.magnitudMin) params.set('magnitudMin', aplicados.magnitudMin);
+    if (aplicados.magnitudMax) params.set('magnitudMax', aplicados.magnitudMax);
+    if (aplicados.clasificacionProfundidad) params.set('clasificacionProfundidad', aplicados.clasificacionProfundidad);
+    const query = params.toString();
+    return `/estadisticas/informes${query ? `?${query}` : ''}`;
+  })();
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -143,8 +155,8 @@ export default function EstadisticasPublicasPage() {
           </p>
         </div>
         {puedeInformes && (
-          <Link href="/estadisticas/informes">
-            <Button variant="accent">Generar informes prueba →</Button>
+          <Link href={enlaceInformes}>
+            <Button variant="accent">Generar informe →</Button>
           </Link>
         )}
       </div>

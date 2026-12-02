@@ -51,7 +51,7 @@ if (-not (Get-Command psql -ErrorAction SilentlyContinue)) {
     }
 }
 
-$env:PGPASSWORD = "123"
+$env:PGPASSWORD = "123456"
 try {
     $pgVersion = & $psqlPath -U postgres -h localhost -p 5432 -t -A -c "SELECT version();" 2>$null
     if ($pgVersion) {

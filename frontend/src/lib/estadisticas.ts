@@ -124,9 +124,63 @@ export interface DocumentoInforme {
   generadoPor: string;
 }
 
+// Secciones (gráficos) seleccionables de un informe. Deben coincidir con
+// backend/src/modules/estadisticas/secciones-informe.ts. La selección NO se
+// guarda en la base de datos: viaja al exportar y solo afecta al documento.
+export const SECCIONES_INFORME = [
+  { id: 'resumen', titulo: 'Indicadores generales' },
+  { id: 'frecuencia', titulo: 'Frecuencia de eventos por período' },
+  { id: 'profundidad', titulo: 'Distribución por profundidad focal' },
+  { id: 'macro_ranking', titulo: 'Eventos por macrodistrito (ranking)' },
+  { id: 'macro_profundidad', titulo: 'Profundidad focal por macrodistrito' },
+  { id: 'part_estado', titulo: 'Participación ciudadana: reportes por estado' },
+  { id: 'part_macro', titulo: 'Reportes ciudadanos por macrodistrito' },
+  { id: 'part_mmi', titulo: 'Reportes por intensidad percibida (MMI)' },
+] as const;
+
+export type SeccionId = (typeof SECCIONES_INFORME)[number]['id'];
+
+/** Texto redactado por el sistema a partir de los resultados (ver interpretacion.util.ts). */
+export interface Analisis {
+  introduccion: string;
+  hallazgos: Partial<Record<SeccionId, string>>;
+  secciones: Partial<Record<SeccionId, string>>;
+  aviso: string;
+}
+
+const ORDEN_HALLAZGOS: SeccionId[] = ['resumen', 'frecuencia', 'profundidad', 'macro_ranking', 'part_estado'];
+
+function hallazgosIncluidos(a: Analisis, incluidas: SeccionId[]): string[] {
+  return ORDEN_HALLAZGOS.filter((id) => incluidas.includes(id))
+    .map((id) => a.hallazgos[id])
+    .filter(Boolean) as string[];
+}
+
+/** Resumen ejecutivo = introducción + hallazgos de los gráficos que siguen en el informe. */
+export function resumenEjecutivo(a: Analisis, incluidas: SeccionId[]): string {
+  return [a.introduccion, ...hallazgosIncluidos(a, incluidas)].join(' ');
+}
+
+/** Borrador de conclusiones para que el Sismólogo lo revise y edite. */
+export function conclusionesSugeridas(a: Analisis, incluidas: SeccionId[]): string {
+  return [...hallazgosIncluidos(a, incluidas), a.aviso].map((l) => `- ${l}`).join('\n');
+}
+
+/** Secciones que realmente existen en los resultados de este informe. */
+export function seccionesDisponibles(r: Resultados): SeccionId[] {
+  const ids: SeccionId[] = [];
+  if (r.resumen) ids.push('resumen');
+  if (r.frecuencia) ids.push('frecuencia');
+  if (r.profundidad) ids.push('profundidad');
+  if (r.macrodistritos) ids.push('macro_ranking', 'macro_profundidad');
+  if (r.participacion) ids.push('part_estado', 'part_macro', 'part_mmi');
+  return SECCIONES_INFORME.map((s) => s.id).filter((id) => ids.includes(id));
+}
+
 export interface InformeDetalle extends InformeFila {
   resultados: Resultados;
   documentos: DocumentoInforme[];
+  analisis: Analisis;
 }
 
 export interface ListadoInformes {
@@ -168,11 +222,15 @@ export async function descargarArchivo(
   endpoint: string,
   metodo: 'GET' | 'POST',
   nombreRespaldo: string,
+  cuerpo?: unknown,
 ): Promise<void> {
   const token = getStoredToken();
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json';
   const respuesta = await fetch(`${API_BASE_URL}${endpoint}`, {
     method: metodo,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers,
+    body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
   });
 
   if (!respuesta.ok) {
