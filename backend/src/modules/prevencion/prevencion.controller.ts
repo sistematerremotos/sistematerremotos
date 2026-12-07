@@ -71,6 +71,8 @@ export class PrevencionController {
   @Get('prevencion/contactos') contactos() { return this.service.contactos(); }
   @Get('prevencion/alertas') alertas(@Query('incluirCerradas') incluirCerradas?: string) { return this.service.alertasPublicas(incluirCerradas === 'true'); }
   @Get('prevencion/puntos-evacuacion') puntosEvacuacion() { return this.service.puntosEvacuacion(); }
+  // Alias de compatibilidad para integraciones externas del módulo de evacuación.
+  @Get('evacuacion/puntos') puntosEvacuacionCompatibilidad() { return this.service.puntosEvacuacion(); }
   @Get('prevencion/niveles-alerta') nivelesAlerta() { return this.service.nivelesAlerta(); }
   @Get('prevencion/admin/puntos-evacuacion') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) puntosAdmin() { return this.service.puntosAdmin(); }
   @Post('prevencion/admin/puntos-evacuacion') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RoleName.ADMINISTRADOR) guardarPunto(@CurrentUser('idUsuario') uid: number, @Body() dto: PuntoEvacuacionDto) { return this.service.guardarPunto(uid, dto); }
