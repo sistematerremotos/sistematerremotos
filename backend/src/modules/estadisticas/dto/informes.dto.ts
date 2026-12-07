@@ -6,6 +6,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -24,8 +25,10 @@ export class CrearInformeDto {
   @MaxLength(200, { message: 'El título no puede superar 200 caracteres' })
   titulo: string;
 
-  @IsIn(['TECNICO', 'ADMINISTRATIVO'], { message: 'El tipo de informe debe ser TECNICO o ADMINISTRATIVO' })
-  tipoInforme: 'TECNICO' | 'ADMINISTRATIVO';
+  @IsIn(['TECNICO', 'ADMINISTRATIVO', 'PERIODICO', 'COMPARATIVO', 'ESPECIAL', 'EVALUACION'], {
+    message: 'Tipo de informe no válido',
+  })
+  tipoInforme: 'TECNICO' | 'ADMINISTRATIVO' | 'PERIODICO' | 'COMPARATIVO' | 'ESPECIAL' | 'EVALUACION';
 
   @IsIn(['ACTIVIDAD', 'PROFUNDIDAD', 'MACRODISTRITO', 'PARTICIPACION', 'GENERAL'], {
     message: 'Tipo de estadística no válido',
@@ -67,6 +70,10 @@ export class CrearInformeDto {
   @IsOptional()
   @IsIn([...CLASIFICACIONES], { message: 'La clasificación debe ser SUPERFICIAL, INTERMEDIA o PROFUNDA' })
   clasificacionProfundidad?: Clasificacion;
+
+  @IsOptional()
+  @IsIn(['dia', 'mes', 'anio'], { message: 'La agrupación debe ser dia, mes o anio' })
+  agrupacion?: 'dia' | 'mes' | 'anio';
 
   // Solo el Sismólogo puede enviar estos tres campos (se valida en el service)
   @IsOptional()
@@ -116,4 +123,18 @@ export class SeccionesInformeDto {
   @ArrayUnique()
   @IsIn(SECCIONES_IDS, { each: true, message: 'Alguna sección del informe no es válida' })
   secciones?: string[];
+
+  /** Conclusiones redactadas por el Sismólogo para cada análisis incluido. */
+  @IsOptional()
+  @IsObject({ message: 'Las conclusiones por análisis deben enviarse como objeto' })
+  conclusionesPorSeccion?: Record<string, string>;
+
+  /** Tipo de gráfica elegido para cada sección; viaja solo durante la exportación. */
+  @IsOptional()
+  @IsObject({ message: 'Las gráficas por sección deben enviarse como objeto' })
+  graficasPorSeccion?: Record<string, string>;
+
+  @IsOptional()
+  @IsIn(['dia', 'mes', 'anio'], { message: 'La agrupación debe ser dia, mes o anio' })
+  agrupacion?: 'dia' | 'mes' | 'anio';
 }

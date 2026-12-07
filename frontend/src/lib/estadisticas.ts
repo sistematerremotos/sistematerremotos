@@ -98,7 +98,7 @@ export interface Territorios {
 export interface InformeFila {
   idInforme: number;
   titulo: string;
-  tipoInforme: 'TECNICO' | 'ADMINISTRATIVO';
+  tipoInforme: 'TECNICO' | 'ADMINISTRATIVO' | 'PERIODICO' | 'COMPARATIVO' | 'ESPECIAL' | 'EVALUACION';
   tipoEstadistica: string;
   periodoInicio: string;
   periodoFin: string;

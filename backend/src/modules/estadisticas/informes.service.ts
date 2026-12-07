@@ -7,10 +7,12 @@ import {
 import { DataSource } from 'typeorm';
 import { RoleName } from '../../common/constants/roles.constant';
 import { FiltrosEstadisticasDto } from './dto/filtros-estadisticas.dto';
-import { CrearInformeDto, FiltrosInformesDto } from './dto/informes.dto';
+import { CrearInformeDto, FiltrosInformesDto, SeccionesInformeDto } from './dto/informes.dto';
 import { EstadisticasService, validarFechaIso } from './estadisticas.service';
 import { ExportacionService, FORMATOS, Formato } from './exportacion.service';
 import { InformesStorageService } from './informes-storage.service';
+import { construirAnalisis } from './interpretacion.util';
+import { SECCIONES_IDS } from './secciones-informe';
 
 const SELECT_INFORME = `
   SELECT i.id_informe AS "idInforme",
@@ -71,7 +73,7 @@ export class InformesService {
       magnitudMin: p.magnitudMin ?? undefined,
       magnitudMax: p.magnitudMax ?? undefined,
       clasificacionProfundidad: p.clasificacionProfundidad ?? undefined,
-      agrupacion: 'mes',
+      agrupacion: p.agrupacion ?? 'mes',
     };
   }
 
@@ -142,7 +144,7 @@ export class InformesService {
   async previsualizar(dto: CrearInformeDto, roles: any[]) {
     this.validar(dto, roles);
     const resultados = await this.estadisticas.resultadosPorTipo(dto.tipoEstadistica, this.filtros(dto));
-    return { parametros: dto, resultados };
+    return { parametros: dto, resultados, analisis: construirAnalisis(dto, resultados) };
   }
 
   async crear(dto: CrearInformeDto, idUsuario: number, roles: any[]) {
@@ -234,7 +236,7 @@ export class InformesService {
   // RF7.05 - Exportación y descarga
   // ------------------------------------------------------------------
 
-  async exportar(id: number, formato: Formato, idUsuario: number, roles: any[]) {
+  async exportar(id: number, formato: Formato, idUsuario: number, roles: any[], opciones: SeccionesInformeDto = {}) {
     if (!this.esSismologo(roles)) {
       throw new ForbiddenException('Solo el Sismólogo puede generar nuevas exportaciones');
     }
@@ -243,10 +245,28 @@ export class InformesService {
 
     const resultados = await this.estadisticas.resultadosPorTipo(
       informe.tipoEstadistica,
-      this.filtros(informe),
+      { ...this.filtros(informe), agrupacion: opciones.agrupacion ?? 'mes' },
       true,
     );
-    const buffer = await this.exportacion.generar(formato, informe, resultados);
+    const secciones = opciones.secciones;
+    const conclusiones = opciones.conclusionesPorSeccion ?? {};
+    const graficas = opciones.graficasPorSeccion ?? {};
+    const tiposGraficaValidos = ['BARRAS_VERTICALES', 'BARRAS_HORIZONTALES', 'DONA', 'CIRCULAR', 'LINEAS', 'BARRAS_APILADAS'];
+    if (secciones) {
+      const invalidas = secciones.filter((id) => !SECCIONES_IDS.includes(id));
+      if (invalidas.length) throw new BadRequestException('La selección contiene análisis no válidos');
+    }
+    for (const [idSeccion, tipo] of Object.entries(graficas)) {
+      if (!SECCIONES_IDS.includes(idSeccion) || !tiposGraficaValidos.includes(tipo)) {
+        throw new BadRequestException('La selección de gráficas contiene valores no válidos');
+      }
+    }
+    for (const [idSeccion, texto] of Object.entries(conclusiones)) {
+      if (!SECCIONES_IDS.includes(idSeccion) || typeof texto !== 'string' || texto.length > 5000) {
+        throw new BadRequestException('Las conclusiones por análisis contienen datos no válidos');
+      }
+    }
+    const buffer = await this.exportacion.generar(formato, informe, resultados, secciones, conclusiones, graficas);
     const { ext, mime } = FORMATOS[formato];
 
     const archivo = `informe-${id}-${Date.now()}.${ext}`;

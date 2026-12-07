@@ -42,14 +42,21 @@ export class ExportacionService {
   /**
    * @param secciones ids de las secciones a incluir; si es undefined se incluyen todas.
    */
-  async generar(formato: Formato, informe: any, resultados: any, secciones?: string[]): Promise<Buffer> {
+  async generar(
+    formato: Formato,
+    informe: any,
+    resultados: any,
+    secciones?: string[],
+    conclusionesPorSeccion: Record<string, string> = {},
+    graficasPorSeccion: Record<string, string> = {},
+  ): Promise<Buffer> {
     switch (formato) {
       case 'CSV':
-        return this.csv(informe, resultados, secciones);
+        return this.csv(informe, resultados, secciones, conclusionesPorSeccion);
       case 'XLSX':
-        return this.xlsx(informe, resultados, secciones);
+        return this.xlsx(informe, resultados, secciones, conclusionesPorSeccion);
       default:
-        return this.pdf(informe, resultados, secciones);
+        return this.pdf(informe, resultados, secciones, conclusionesPorSeccion, graficasPorSeccion);
     }
   }
 
@@ -233,7 +240,7 @@ export class ExportacionService {
     return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
-  private csv(informe: any, r: any, secciones?: string[]): Buffer {
+  private csv(informe: any, r: any, secciones?: string[], conclusionesPorSeccion: Record<string, string> = {}): Buffer {
     const fila = (cols: any[]) => cols.map((c) => this.celdaCsv(c)).join(SEPARADOR);
     const lineas: string[] = [];
     const analisis = construirAnalisis(informe, r);
@@ -248,6 +255,8 @@ export class ExportacionService {
       lineas.push(fila([t.titulo]));
       const interpretacion = analisis.secciones[t.id as SeccionId];
       if (interpretacion) lineas.push(fila(['Interpretación', interpretacion]));
+      const conclusion = conclusionesPorSeccion[t.id];
+      if (conclusion?.trim()) lineas.push(fila(['Conclusión del Sismólogo', conclusion.trim()]));
       lineas.push(fila(t.columnas));
       t.filas.forEach((f) => lineas.push(fila(f)));
     }
@@ -259,7 +268,7 @@ export class ExportacionService {
   // XLSX
   // ------------------------------------------------------------------
 
-  private async xlsx(informe: any, r: any, secciones?: string[]): Promise<Buffer> {
+  private async xlsx(informe: any, r: any, secciones?: string[], conclusionesPorSeccion: Record<string, string> = {}): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
     wb.creator = informe.responsable || 'SismoPaz';
     wb.created = new Date();
@@ -278,7 +287,9 @@ export class ExportacionService {
       hoja.addRow([t.titulo]).font = { bold: true, size: 12 };
       const interpretacion = analisis.secciones[t.id as SeccionId];
       if (interpretacion) hoja.addRow([`Interpretación: ${interpretacion}`]).font = { italic: true, color: { argb: 'FF52525B' } };
-      else hoja.addRow([]);
+      const conclusion = conclusionesPorSeccion[t.id];
+      if (conclusion?.trim()) hoja.addRow([`Conclusión del Sismólogo: ${conclusion.trim()}`]).font = { bold: true };
+      if (!interpretacion && !conclusion?.trim()) hoja.addRow([]);
       const cab = hoja.addRow(t.columnas);
       cab.font = { bold: true };
       t.filas.forEach((f) => hoja.addRow(f));
@@ -328,7 +339,7 @@ export class ExportacionService {
     doc.x = x0;
   }
 
-  private pdf(informe: any, r: any, secciones?: string[]): Promise<Buffer> {
+  private pdf(informe: any, r: any, secciones?: string[], conclusionesPorSeccion: Record<string, string> = {}, graficasPorSeccion: Record<string, string> = {}): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       const analisis: Analisis = construirAnalisis(informe, r);
       const doc = new PDFDocument({
@@ -365,12 +376,24 @@ export class ExportacionService {
       // Secciones elegidas: tabla + gráfico + interpretación
       for (const t of this.tablas(r, false, secciones)) {
         this.tablaPdf(doc, t, x0, ancho);
-        if (t.grafico) this.barrasPdf(doc, t.grafico, x0, ancho);
+        if (t.grafico) {
+          const tipo = graficasPorSeccion[t.id] ?? (t.id === 'profundidad' ? 'DONA' : 'BARRAS_HORIZONTALES');
+          if (tipo === 'DONA') this.donaPdf(doc, t.grafico, x0, ancho, true);
+          else if (tipo === 'CIRCULAR') this.donaPdf(doc, t.grafico, x0, ancho, false);
+          else if (tipo === 'LINEAS') this.lineasPdf(doc, t.grafico, x0, ancho);
+          else if (tipo === 'BARRAS_VERTICALES') this.columnasPdf(doc, t.grafico, x0, ancho);
+          else this.barrasPdf(doc, t.grafico, x0, ancho);
+        }
         if (t.apilado) this.apiladoPdf(doc, t.apilado, x0, ancho);
         const interpretacion = analisis.secciones[t.id as SeccionId];
         if (interpretacion) {
           doc.moveDown(0.6);
           this.parrafoPdf(doc, `Interpretación: ${interpretacion}`, x0, ancho, 'nota');
+        }
+        const conclusion = conclusionesPorSeccion[t.id];
+        if (conclusion?.trim()) {
+          doc.moveDown(0.4);
+          this.parrafoPdf(doc, `Conclusión del Sismólogo: ${conclusion.trim()}`, x0, ancho);
         }
       }
 
@@ -446,6 +469,96 @@ export class ExportacionService {
       doc.x = x0;
       doc.y = y + altoFila;
     });
+  }
+
+  /** Gráfica de columnas verticales para el tipo elegido en la previsualización. */
+  private columnasPdf(doc: any, datos: { etiqueta: string; valor: number }[], x0: number, ancho: number): void {
+    if (!datos.length) return;
+    const alto = 125;
+    const baseY = doc.y + alto;
+    const max = Math.max(...datos.map((d) => d.valor), 1);
+    if (baseY + 35 > doc.page.height - doc.page.margins.bottom) doc.addPage();
+    const espacio = ancho / datos.length;
+    doc.moveDown(0.5);
+    const yBase = doc.y + alto - 18;
+    datos.forEach((d, i) => {
+      const barW = Math.max(8, Math.min(30, espacio * 0.55));
+      const h = Math.max(1, (d.valor / max) * 85);
+      const x = x0 + i * espacio + (espacio - barW) / 2;
+      doc.save().rect(x, yBase - h, barW, h).fill('#2f6fb0').restore();
+      doc.font('Helvetica').fontSize(7).fillColor('#111111').text(String(d.valor), x0 + i * espacio, yBase - h - 12, { width: espacio, align: 'center' });
+      doc.fontSize(6).text(d.etiqueta, x0 + i * espacio, yBase + 4, { width: espacio, align: 'center', ellipsis: true });
+    });
+    doc.x = x0;
+    doc.y = yBase + 28;
+  }
+
+  /** Gráfica de líneas para la evolución temporal de eventos. */
+  private lineasPdf(doc: any, datos: { etiqueta: string; valor: number }[], x0: number, ancho: number): void {
+    if (!datos.length) return;
+    const alto = 125;
+    if (doc.y + alto > doc.page.height - doc.page.margins.bottom) doc.addPage();
+    doc.moveDown(0.5);
+    const xInicio = x0 + 8, xFin = x0 + ancho - 8, yBase = doc.y + 95, yTop = doc.y + 10;
+    const max = Math.max(...datos.map((d) => d.valor), 1);
+    const puntos = datos.map((d, i) => ({
+      x: xInicio + (i * (xFin - xInicio)) / Math.max(datos.length - 1, 1),
+      y: yBase - (d.valor / max) * (yBase - yTop),
+    }));
+    doc.save().moveTo(xInicio, yBase).lineTo(xFin, yBase).lineWidth(0.6).strokeColor('#d4d4d8').stroke().restore();
+    if (puntos.length > 1) {
+      doc.save().moveTo(puntos[0].x, puntos[0].y);
+      puntos.slice(1).forEach((p) => doc.lineTo(p.x, p.y));
+      doc.lineWidth(2).strokeColor('#f97316').stroke().restore();
+    }
+    puntos.forEach((p, i) => {
+      doc.save().circle(p.x, p.y, 3).fill('#f97316').restore();
+      doc.font('Helvetica').fontSize(7).fillColor('#111111').text(String(datos[i].valor), p.x - 12, p.y - 13, { width: 24, align: 'center' });
+      if (datos.length <= 16 || i % Math.ceil(datos.length / 16) === 0) {
+        doc.fontSize(6).fillColor('#555555').text(datos[i].etiqueta, p.x - 22, yBase + 5, { width: 44, align: 'center', ellipsis: true });
+      }
+    });
+    doc.x = x0;
+    doc.y = yBase + 25;
+  }
+
+  /** Gráfica circular o de dona: sectores proporcionales y leyenda. */
+  private donaPdf(doc: any, datos: { etiqueta: string; valor: number }[], x0: number, ancho: number, hueco = true): void {
+    const positivos = datos.filter((d) => d.valor > 0);
+    const total = positivos.reduce((s, d) => s + d.valor, 0);
+    if (!total) return;
+    const alto = 145;
+    if (doc.y + alto > doc.page.height - doc.page.margins.bottom) doc.addPage();
+    doc.moveDown(0.5);
+    const cx = x0 + 78;
+    const cy = doc.y + 65;
+    const radio = 48;
+    const colores = ['#f97316', '#eab308', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#64748b'];
+    let angulo = -Math.PI / 2;
+    positivos.forEach((d, idx) => {
+      const siguiente = angulo + (d.valor / total) * Math.PI * 2;
+      const pasos = Math.max(8, Math.ceil((siguiente - angulo) * 18));
+      const puntos: Array<[number, number]> = [[cx, cy]];
+      for (let j = 0; j <= pasos; j++) {
+        const a = angulo + ((siguiente - angulo) * j) / pasos;
+        puntos.push([cx + Math.cos(a) * radio, cy + Math.sin(a) * radio]);
+      }
+      doc.save().moveTo(puntos[0][0], puntos[0][1]);
+      puntos.slice(1).forEach(([x, y]) => { doc.lineTo(x, y); });
+      doc.closePath().fill(colores[idx % colores.length]).restore();
+      angulo = siguiente;
+    });
+    if (hueco) {
+      doc.save().circle(cx, cy, 25).fill('#ffffff').restore();
+      doc.font('Helvetica-Bold').fontSize(12).fillColor('#18181b').text(String(total), cx - 20, cy - 7, { width: 40, align: 'center' });
+    }
+    positivos.forEach((d, idx) => {
+      const y = doc.y + idx * 17 + 8;
+      doc.save().rect(x0 + 155, y + 2, 9, 9).fill(colores[idx % colores.length]).restore();
+      doc.font('Helvetica').fontSize(8).fillColor('#111111').text(`${d.etiqueta}: ${d.valor} (${((d.valor / total) * 100).toFixed(1)}%)`, x0 + 170, y, { width: ancho - 175 });
+    });
+    doc.x = x0;
+    doc.y = cy + 75;
   }
 
   /** Barras apiladas (profundidad focal por macrodistrito). */

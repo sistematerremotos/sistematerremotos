@@ -5,7 +5,6 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
-import { Kpi } from '../../components/estadisticas/Graficos';
 import {
   SeccionFrecuencia,
   SeccionMacrodistritos,
@@ -15,13 +14,9 @@ import {
 } from '../../components/estadisticas/Secciones';
 import { apiFetch, getStoredUser } from '../../lib/api';
 import {
-  CLASIFICACIONES,
-  COLORES_PROFUNDIDAD,
-  Comparativo,
   Dashboard,
   Territorios,
   aQuery,
-  fmt,
 } from '../../lib/estadisticas';
 
 const filtrosIniciales = {
@@ -34,7 +29,6 @@ const filtrosIniciales = {
   agrupacion: 'mes',
 };
 
-const comparacionInicial = { desdeA: '', hastaA: '', desdeB: '', hastaB: '' };
 
 const selectClass =
   'w-full min-h-[44px] px-3 py-2 bg-white border border-zinc-200 rounded-lg text-zinc-800 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 text-sm';
@@ -50,10 +44,6 @@ export default function EstadisticasPublicasPage() {
   const [error, setError] = useState<string | null>(null);
   const [puedeInformes, setPuedeInformes] = useState(false);
 
-  const [comp, setComp] = useState(comparacionInicial);
-  const [comparativo, setComparativo] = useState<Comparativo | null>(null);
-  const [cargandoComp, setCargandoComp] = useState(false);
-  const [errorComp, setErrorComp] = useState<string | null>(null);
 
   useEffect(() => {
     const roles: string[] = getStoredUser()?.roles ?? [];
@@ -101,35 +91,6 @@ export default function EstadisticasPublicasPage() {
     setAplicados(filtrosIniciales);
   };
 
-  const comparar = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorComp(null);
-    if (!comp.desdeA || !comp.hastaA || !comp.desdeB || !comp.hastaB) {
-      setErrorComp('Complete las fechas de ambos períodos');
-      return;
-    }
-    if (comp.desdeA > comp.hastaA || comp.desdeB > comp.hastaB) {
-      setErrorComp('En cada período, la fecha inicial no puede ser posterior a la final');
-      return;
-    }
-    setCargandoComp(true);
-    try {
-      setComparativo(
-        await apiFetch<Comparativo>(
-          `/public/estadisticas/comparativo${aQuery({ ...comp, idMacrodistrito: aplicados.idMacrodistrito })}`,
-        ),
-      );
-    } catch (err) {
-      setComparativo(null);
-      setErrorComp(err instanceof Error ? err.message : 'No se pudo comparar los períodos');
-    } finally {
-      setCargandoComp(false);
-    }
-  };
-
-  const variacion = comparativo?.variaciones.variacionFrecuenciaPorcentaje;
-  const variacionMag = comparativo?.variaciones.variacionMagnitudPromedio;
-  const signo = (n: number) => (n > 0 ? '+' : '');
 
   const enlaceInformes = (() => {
     const params = new URLSearchParams();
@@ -139,6 +100,7 @@ export default function EstadisticasPublicasPage() {
     if (aplicados.magnitudMin) params.set('magnitudMin', aplicados.magnitudMin);
     if (aplicados.magnitudMax) params.set('magnitudMax', aplicados.magnitudMax);
     if (aplicados.clasificacionProfundidad) params.set('clasificacionProfundidad', aplicados.clasificacionProfundidad);
+    if (aplicados.agrupacion) params.set('agrupacion', aplicados.agrupacion);
     const query = params.toString();
     return `/estadisticas/informes${query ? `?${query}` : ''}`;
   })();
@@ -223,74 +185,6 @@ export default function EstadisticasPublicasPage() {
         )
       )}
 
-      <Card title="Comparar dos períodos">
-        <form onSubmit={comparar}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Período A</p>
-              <div className="grid grid-cols-2 gap-x-4">
-                <Input label="Desde" type="date" value={comp.desdeA} onChange={(e) => setComp({ ...comp, desdeA: e.target.value })} />
-                <Input label="Hasta" type="date" value={comp.hastaA} onChange={(e) => setComp({ ...comp, hastaA: e.target.value })} />
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Período B</p>
-              <div className="grid grid-cols-2 gap-x-4">
-                <Input label="Desde" type="date" value={comp.desdeB} onChange={(e) => setComp({ ...comp, desdeB: e.target.value })} />
-                <Input label="Hasta" type="date" value={comp.hastaB} onChange={(e) => setComp({ ...comp, hastaB: e.target.value })} />
-              </div>
-            </div>
-          </div>
-          <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={() => { setComp(comparacionInicial); setComparativo(null); setErrorComp(null); }}>
-              Limpiar
-            </Button>
-            <Button type="submit" disabled={cargandoComp}>{cargandoComp ? 'Comparando...' : 'Comparar'}</Button>
-          </div>
-        </form>
-
-        {errorComp && <div className={`${alertaError} mt-4`}>{errorComp}</div>}
-
-        {comparativo && (
-          <div className="mt-6 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {([['A', comparativo.periodoA], ['B', comparativo.periodoB]] as const).map(([letra, p]) => (
-                <div key={letra} className="rounded-lg border border-zinc-200 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">Período {letra}</p>
-                  <p className="text-xs text-zinc-500 mb-3">{p.desde} → {p.hasta}</p>
-                  <div className="grid grid-cols-3 gap-3 text-center">
-                    <div><div className="text-2xl font-extrabold text-zinc-900">{fmt(p.resumen.totalEventos, 0)}</div><div className="text-[11px] text-zinc-500">eventos</div></div>
-                    <div><div className="text-2xl font-extrabold text-zinc-900">{fmt(p.resumen.magnitudPromedio)}</div><div className="text-[11px] text-zinc-500">magnitud prom.</div></div>
-                    <div><div className="text-2xl font-extrabold text-zinc-900">{fmt(p.resumen.magnitudMaxima)}</div><div className="text-[11px] text-zinc-500">magnitud máx.</div></div>
-                  </div>
-                  <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-                    {CLASIFICACIONES.map((c) => (
-                      <li key={c} className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: COLORES_PROFUNDIDAD[c] }} />
-                        {c}: <strong>{p.profundidad.find((x) => x.clasificacion === c)?.totalEventos ?? 0}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Kpi
-                etiqueta="Variación de frecuencia (B respecto a A)"
-                valor={variacion === null || variacion === undefined ? '—' : `${signo(variacion)}${fmt(variacion, 1)}%`}
-                nota={variacion === null || variacion === undefined ? 'El período A no tiene eventos' : variacion === 0 ? 'Sin cambios' : variacion > 0 ? 'Más eventos en B' : 'Menos eventos en B'}
-                acento
-              />
-              <Kpi
-                etiqueta="Variación de magnitud promedio"
-                valor={variacionMag === null || variacionMag === undefined ? '—' : `${signo(variacionMag)}${fmt(variacionMag)}`}
-                nota="Diferencia entre B y A"
-              />
-            </div>
-            <p className="text-xs text-zinc-500">{comparativo.nota}</p>
-          </div>
-        )}
-      </Card>
 
       <p className="text-xs text-zinc-500 border-t border-zinc-200 pt-4">
         Análisis exclusivamente estadístico e histórico. No constituye una predicción de futuros terremotos.
