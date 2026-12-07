@@ -143,7 +143,12 @@ export class PrevencionService {
       const created = await manager.query('INSERT INTO alertas (id_sismo,id_nivel_alerta,id_estado_alerta,id_usuario_emisor,titulo,mensaje,cobertura_global) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id_alerta AS id', [d.idSismo ?? null,level[0].id_nivel_alerta,state[0].id_estado_alerta,uid,d.titulo||null,d.mensaje,d.coberturaGlobal ?? false]);
       const alertId = created[0].id;
       for (const macroId of d.coberturaGlobal ? [] : [...new Set(d.macrodistritos)]) await manager.query('INSERT INTO alertas_macrodistritos (id_alerta,id_macrodistrito) VALUES ($1,$2)', [alertId,macroId]);
-      await manager.query(`INSERT INTO notificaciones (id_usuario,id_alerta,mensaje) SELECT DISTINCT s.id_usuario,$1,$2 FROM suscripciones_alerta s WHERE s.activa=true AND ($3::boolean OR s.id_macrodistrito=ANY($4::int[])) ON CONFLICT DO NOTHING`, [alertId,d.mensaje,d.coberturaGlobal ?? false,d.macrodistritos ?? []]);
+      await manager.query(`INSERT INTO notificaciones (id_usuario,id_alerta,mensaje)
+        SELECT DISTINCT s.id_usuario, $1::integer, $2::varchar
+        FROM suscripciones_alerta s
+        WHERE s.activa=true
+          AND ($3::boolean OR s.id_macrodistrito=ANY($4::integer[]))
+        ON CONFLICT DO NOTHING`, [Number(alertId), d.mensaje, Boolean(d.coberturaGlobal), d.macrodistritos ?? []]);
       const count = await manager.query('SELECT COUNT(*)::int AS total FROM notificaciones WHERE id_alerta=$1', [alertId]);
       return { idAlerta: alertId, notificacionesCreadas: count[0].total };
     });
