@@ -359,7 +359,7 @@ export function ConstructorInforme({ resultados, analisis, seleccion, onSeleccio
               <header>
                 <h2 className="text-xl font-bold text-zinc-900">{cabecera.titulo.trim() || 'Informe sin título'}</h2>
                 <p className="text-xs text-zinc-500 mt-1">
-                  SismoPaz · Informe {cabecera.tipoInforme === 'TECNICO' ? 'técnico' : 'administrativo'} · {cabecera.periodo}
+                  SismoPaz · Informe {cabecera.tipoInforme.toLowerCase()} · {cabecera.periodo}
                   {cabecera.responsable ? ` · ${cabecera.responsable}` : ''}
                 </p>
                 {cabecera.filtros.length > 0 && (
